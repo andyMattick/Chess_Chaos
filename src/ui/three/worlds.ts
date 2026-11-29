@@ -247,7 +247,9 @@ export function boardMesh(layout: BoardLayout, landscape: string, walls: boolean
   const light = C(land.light), dark = C(land.dark), frame = C(def.frame);
   for (const c of layout.cells) {
     if (c.blocked) {
+      // Maze walls stand up; other blocked squares are dark holes in the board.
       if (walls) b.prism(shrink(c.poly, 0.01), -0.3, 0.42, C('#9c5a3c'), C('#7a4430'));
+      else b.prism(c.poly, -0.32, -0.26, mixColor(frame, [0, 0, 0], 0.55), mixColor(frame, [0, 0, 0], 0.6));
       continue;
     }
     // Each square a slightly different height and shade: hand-made, not printed.
