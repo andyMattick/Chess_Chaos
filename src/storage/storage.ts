@@ -115,6 +115,10 @@ export interface Settings {
   plainPieces?: boolean;
   /** Level-Up Chess look: '8bit' (default) or 'storybook' (owner, 2026-11-19). */
   luArt?: '8bit' | 'storybook';
+  /** The flat (SVG) board instead of the 3D one (owner, 2026-11-29). */
+  flatBoard?: boolean;
+  /** Bots and online opponents move quickly instead of step by step (owner, 2026-11-29; off by default). */
+  fastBots?: boolean;
 }
 
 export interface SaveData {

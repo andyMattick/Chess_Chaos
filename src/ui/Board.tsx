@@ -9,6 +9,9 @@ import { FxLayer, type MoveEvents } from './effects';
 import { hillSquares } from '../core/modes';
 import { baseType, pieceType } from '../core/pieces';
 import { TriBoard } from './TriBoard';
+import { Board3D } from './three/Board3D';
+import { webglAvailable } from './three/renderer';
+import { useSave } from './store';
 
 /**
  * SVG board. Renders from GameState plus overlays; knows nothing about game
@@ -36,6 +39,10 @@ export interface BoardOverlays {
   fog?: Set<number>;
   /** Pieces drawn as a plain mystery shape (Costume party). */
   disguise?: Set<number>;
+  /** Watching a bot move, step 1: the piece it picked (owner, 2026-11-29). */
+  pick?: number;
+  /** Step 2: the square it is going to. */
+  aim?: number;
 }
 
 export interface BoardProps {
@@ -58,8 +65,24 @@ export interface BoardProps {
 const SIZE = 100;
 const PAD = 26;
 
-/** Any board: the three-player hexagon has its own drawing. */
-export function Board(props: BoardProps) {
+/**
+ * Any board. 3D by default (owner, 2026-11-29); the flat SVG board when the
+ * "Flat board" setting is on or the device cannot draw 3D.
+ */
+export function Board(props: BoardProps & { onTap?: () => void }) {
+  const flat = !!useSave().settings.flatBoard || !webgl();
+  const svg = <FlatBoard {...props} />;
+  return flat ? svg : <Board3D {...props} fallback={svg} />;
+}
+
+let webglOk: boolean | null = null;
+function webgl(): boolean {
+  if (webglOk === null) webglOk = typeof document !== 'undefined' && webglAvailable();
+  return webglOk;
+}
+
+/** The flat SVG board (the 2D fallback): the three-player hexagon has its own drawing. */
+export function FlatBoard(props: BoardProps) {
   return props.state.board.topology === 'tri' ? <TriBoard {...props} /> : <RectBoard {...props} />;
 }
 
@@ -131,7 +154,7 @@ function RectBoard({ state, bottom, selected, targets, lastMove, showCoordinates
     let fill: string | null = null;
     if (checked.has(sq)) fill = 'rgba(255,40,40,0.55)';
     else if (overlays?.tint?.has(sq) && selected !== sq) fill = overlays.tint.get(sq)!;
-    else if (selected === sq) fill = 'rgba(80,170,255,0.55)';
+    else if (selected === sq || overlays?.pick === sq) fill = 'rgba(80,170,255,0.55)';
     else if (lastMove && (lastMove.from === sq || lastMove.to === sq)) fill = land.last;
     marks.push(
       <rect
@@ -183,7 +206,7 @@ function RectBoard({ state, bottom, selected, targets, lastMove, showCoordinates
         {live.map((p) => {
           if (overlays?.fog?.has(p.at)) return null;
           const { x, y } = pos(p.at);
-          const sel = selected === p.at;
+          const sel = selected === p.at || overlays?.pick === p.at;
           if (overlays?.disguise?.has(p.at)) {
             return (
               <g key={p.id} className="piece" style={{ transform: `translate(${x}px, ${y}px)` }} data-piece="mystery" data-owner={p.owner}>
@@ -256,6 +279,10 @@ function OverlayLayer({ overlays, pos }: { overlays: BoardOverlays; pos: (sq: nu
         const { x, y } = pos(sq);
         return <text key={`b${sq}`} x={x + 66} y={y + 30} fontSize={24} className="card-badge">{e}</text>;
       })}
+      {overlays.aim !== undefined && (() => {
+        const { x, y } = pos(overlays.aim!);
+        return <rect key="aim" x={x + 4} y={y + 4} width={92} height={92} rx={18} className="aim-ring" />;
+      })()}
       {[...(overlays.glow ?? [])].map((sq) => {
         const { x, y } = pos(sq);
         return <rect key={`g${sq}`} x={x + 5} y={y + 5} width={90} height={90} rx={18} className="glow-ring" />;

@@ -21,7 +21,7 @@ export { DEFAULT_SKINS, skinFor, type SkinChoice, type SkinId } from '../content
 type Drawn = Exclude<BaseSkinId, 'classic'>;
 
 /** Each skin has its own colours for each army, so mixed armies stay readable. */
-const PALETTES: Record<Drawn, Record<'p1' | 'p2', Palette>> = {
+export const PALETTES: Record<Drawn, Record<'p1' | 'p2', Palette>> = {
   gremlin: { p1: { body: '#a6e04a', shade: '#6fa82a', belly: '#e3f7a8', ink: '#1d2410', eye: '#fff' }, p2: { body: '#8a4fd8', shade: '#5b2a9e', belly: '#c9a8f5', ink: '#1a0f2e', eye: '#fff36b' } },
   robot: { p1: { body: '#cfe3ea', shade: '#8fb1bd', belly: '#5fe0d0', ink: '#1b2a30', eye: '#5fe0d0' }, p2: { body: '#d0603a', shade: '#8f3a20', belly: '#ffcf4a', ink: '#2a1208', eye: '#ffcf4a' } },
   ghost: { p1: { body: '#fbfbff', shade: '#c8cbe6', belly: '#ffd2e4', ink: '#2b2a40', eye: '#2b2a40' }, p2: { body: '#5a6b8f', shade: '#36425e', belly: '#8fa3cc', ink: '#0f1422', eye: '#c6ff6b' } },
