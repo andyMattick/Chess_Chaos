@@ -18,6 +18,7 @@ import { Board } from './Board';
 import { moveEvents, shakeFor, type MoveEvents } from './effects';
 import { Character } from './skins';
 import { setSoundEnabled, sfx } from './sound';
+import { usePacing } from './pacing';
 import { useYourTurn } from './yourTurn';
 import { useSave } from './store';
 import { PAINT_COLOUR, paintTints } from './paintOverlay';
@@ -80,10 +81,13 @@ export function BattleScreen({ local, onExit, onAgain }: { local?: LocalBattle; 
   const [speech, setSpeech] = useState<{ seat: PlayerId; text: string } | null>(null);
   const [award, setAward] = useState<{ coins: CoinAward; before: number; after: number } | null>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
-  const lastPly = useRef(states.length - 1);
+  const lastPly = useRef(rec.actions.length);
   const finished = useRef(false);
 
-  const myTurn = !live.result && live.turn === me && live.seats.find((x) => x.id === me)?.status === 'active';
+  // Bots and online players move step by step: pick, aim, play (owner, 2026-11-29).
+  const pacing = usePacing(states, rec.actions, me, !!save.settings.fastBots, true);
+  const shown = states[Math.min(pacing.shown, states.length - 1)];
+  const myTurn = !live.result && live.turn === me && live.seats.find((x) => x.id === me)?.status === 'active' && !pacing.busy;
   const legal = useMemo(() => (myTurn ? legalActions(live) : []), [live, myTurn]);
   const targets = selected === null ? [] : legal.filter((m) => m.piece === live.sq[selected]);
   const say = (t: string) => { setToast(t); setTimeout(() => setToast((x) => (x === t ? null : x)), 2600); };
@@ -119,12 +123,12 @@ export function BattleScreen({ local, onExit, onAgain }: { local?: LocalBattle; 
   // Effects, sounds and knock-outs.
   useEffect(() => {
     setSoundEnabled(save.settings.sound);
-    const n = states.length - 1;
+    const n = pacing.shown;
     if (n <= lastPly.current) { lastPly.current = n; return; }
     lastPly.current = n;
-    const before = states[n - 1];
-    const ev = moveEvents(before, live, rec.actions[n - 1], n);
-    const out = live.seats.filter((x) => x.status === 'eliminated' && before.seats.find((y) => y.id === x.id)?.status === 'active');
+    const before = states[n - 1], after = states[n];
+    const ev = moveEvents(before, after, rec.actions[n - 1], n);
+    const out = after.seats.filter((x) => x.status === 'eliminated' && before.seats.find((y) => y.id === x.id)?.status === 'active');
     if (ev) {
       setFx(ev);
       const el = wrapRef.current;
@@ -139,7 +143,7 @@ export function BattleScreen({ local, onExit, onAgain }: { local?: LocalBattle; 
     }
     const t = setTimeout(() => setFx((f) => (f?.ply === ev?.ply ? null : f)), 1500);
     return () => clearTimeout(t);
-  }, [states.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [pacing.shown]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Keep online clocks counting down.
   const [, tick] = useState(0);
@@ -215,15 +219,17 @@ export function BattleScreen({ local, onExit, onAgain }: { local?: LocalBattle; 
         <div className="banner-slot">
           {!live.result && (
             <div className={`banner ${myTurn ? '' : 'blue'}`}>
-              {myStatus === 'eliminated' ? '👻 You are out. Watching…' : myTurn ? '⚔️ Your move!' : `${turnName} is moving…`}
+              {pacing.busy ? `${names[pacing.who ?? shown.turn]} ${pacing.phase === 'aim' ? 'goes here!' : 'picks a piece…'}` : myStatus === 'eliminated' ? '👻 You are out. Watching…' : myTurn ? '⚔️ Your move!' : `${turnName} is moving…`}
+              {pacing.busy && <button className="btn small skip" onClick={pacing.skip}>Skip ⏭</button>}
             </div>
           )}
         </div>
         <div className="board-wrap" ref={wrapRef}>
           <Board
-            state={live} bottom={me} selected={selected} targets={targets} lastMove={lastMoveOf(rec, states)}
+            state={shown} bottom={me} selected={selected} targets={targets} lastMove={lastMoveOf(rec, states, pacing.shown)}
             showCoordinates={false} landscape={look.landscape} skins={look.skins} interactive={myTurn} onSquare={onSquare} fx={fx}
-            overlays={live.mode === 'battle-paint' ? { tint: paintTints(live) } : undefined}
+            onTap={pacing.busy ? pacing.skip : undefined}
+            overlays={{ ...(shown.mode === 'battle-paint' ? { tint: paintTints(shown) } : {}), pick: pacing.pick, aim: pacing.aim }}
           />
           {promo && (
             <div className="promo" role="dialog" aria-label="Choose a piece">
@@ -303,8 +309,8 @@ function fmt(ms: number) {
   return ms < 10_000 ? (ms / 1000).toFixed(1) : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
-function lastMoveOf(rec: GameRecord, states: ReturnType<typeof replay>) {
-  const i = rec.actions.length - 1;
+function lastMoveOf(rec: GameRecord, states: ReturnType<typeof replay>, shown = rec.actions.length) {
+  const i = shown - 1;
   const a = rec.actions[i];
   if (!a || a.t !== 'move') return null;
   return { from: states[i].pieces[a.piece].at, to: a.to };

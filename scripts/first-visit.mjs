@@ -103,14 +103,23 @@ await step('walk to the quest board', async () => {
 await step('back to the map', async () => { await page.getByText('Back to the map', { exact: true }).click(); });
 await step('open the bot path', async () => { await place('Bot Tower'); await page.getByText('The Bot Path').waitFor({ timeout: 5000 }); });
 await step('pick the first bot', async () => { await page.locator('.path-info').first().click(); });
-await step('start as white', async () => { await page.getByText(/White \(move first\)/).click(); await page.waitForSelector('svg.board'); });
+await step('start as white', async () => { await page.getByText(/White \(move first\)/).click(); await page.waitForSelector('.board-wrap .board, .board-wrap canvas.board3d-canvas'); });
 await step('play three moves', async () => {
   for (let k = 0; k < 3; k++) {
     await page.waitForFunction(() => /Your move/.test(document.body.innerText) || document.querySelector('.result-card'), null, { timeout: 20000 });
     const before = await page.locator('.moves .mv').count();
     let moved = false;
-    for (const s of await page.$$eval('[data-square]', (els) => els.map((e) => e.getAttribute('data-square')))) {
-      await page.click(`[data-square="${s}"]`, { force: true });
+    // Squares and where to tap them, on the 3D board (owner, 2026-11-29) or the flat one.
+    const squares = () => page.evaluate(() => {
+      const gl = document.querySelector('canvas.board3d-canvas');
+      if (gl && gl.__board3d) return gl.__board3d.squares().map((s) => ({ ...s, target: gl.__board3d.targetSquares().includes(s.sq) }));
+      return [...document.querySelectorAll('[data-square]')].map((e) => { const r = e.getBoundingClientRect(); return { sq: +e.getAttribute('data-square'), x: r.x + r.width / 2, y: r.y + r.height / 2, target: false }; });
+    });
+    for (const s of await squares()) {
+      await page.mouse.click(s.x, s.y);
+      await page.waitForTimeout(60);
+      const gl = (await squares()).find((q) => q.target);
+      if (gl) { await page.mouse.click(gl.x, gl.y); moved = true; break; }
       const t = await page.$$('.target-dot, .target-ring');
       if (t.length) { const bb = await t[0].boundingBox(); await page.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2); moved = true; break; }
     }

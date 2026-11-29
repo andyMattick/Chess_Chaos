@@ -174,6 +174,8 @@ function Settings() {
       {!petWorld && p?.cloud && <label><input type="checkbox" checked={!!p.friendsOnly} onChange={(e) => void setFriendsOnly(e.target.checked)} /> 🔒 Friends only: strangers from the world leaderboard can't challenge me or send friend requests (parents can switch this on)</label>}
       <label><input type="checkbox" checked={s.showCoordinates} onChange={(e) => set({ showCoordinates: e.target.checked })} /> Show board letters and numbers</label>
       <label><input type="checkbox" checked={!!s.plainPieces} onChange={(e) => set({ plainPieces: e.target.checked })} /> ♟ Plain pieces (no skins) on the board</label>
+      <label><input type="checkbox" checked={!!s.flatBoard} onChange={(e) => set({ flatBoard: e.target.checked })} /> 🗺️ Flat board (2D instead of 3D)</label>
+      <label><input type="checkbox" checked={!!s.fastBots} onChange={(e) => set({ fastBots: e.target.checked })} /> ⚡ Fast bots (show their moves quickly)</label>
       <CloudSaveCard />
       <BackupButtons />
     </details>

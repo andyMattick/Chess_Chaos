@@ -44,6 +44,7 @@ import { moveEvents, shakeFor, type MoveEvents } from './effects';
 import { setSoundEnabled, sfx } from './sound';
 import { useYourTurn } from './yourTurn';
 import { QuickToggles } from './QuickToggles';
+import { usePacing } from './pacing';
 import { Icon } from './icons';
 import { AnalysisPanel, noteOverlay } from './Analysis';
 import { ArmyShop } from './ModesScreen';
@@ -147,7 +148,10 @@ export function GameScreen({ config, onExit, onRematch, reviewRecord }: Props) {
   const states = useMemo(() => replay(rec), [rec]);
   const live = states[states.length - 1];
   const [view, setView] = useState<number | null>(reviewRecord ? 0 : null);
-  const shown = view === null ? live : states[Math.min(view, states.length - 1)];
+  // Bots and online opponents move step by step: pick, aim, play (owner, 2026-11-29).
+  const pacing = usePacing(states, rec.actions, me, !!save.settings.fastBots, !reviewRecord);
+  const shownLive = states[Math.min(pacing.shown, states.length - 1)];
+  const shown = view === null ? shownLive : states[Math.min(view, states.length - 1)];
   const [selected, setSelected] = useState<number | null>(null);
   const [promo, setPromo] = useState<MoveAction[] | null>(null);
   const [speech, setSpeech] = useState<{ seat: PlayerId; text: string } | null>(bot && botSeat ? { seat: botSeat, text: pick(bot.lines.greet) } : null);
@@ -205,7 +209,9 @@ export function GameScreen({ config, onExit, onRematch, reviewRecord }: Props) {
     return out;
   }, [rec, states]);
 
-  const isHumanTurn = !live.result && !reviewRecord && live.turn === me;
+  const isHumanTurn = !live.result && !reviewRecord && live.turn === me && !pacing.busy;
+  // The move list only shows moves the board has shown.
+  const movesShown = rec.actions.slice(0, pacing.shown).filter((a) => a.t === 'move').length;
   // "One fix" retry: replay the position before the mistake and try again.
   const [review, setReview] = useState<ReviewResult | null | 'loading'>(null);
   const [retry, setRetry] = useState<{ tries: number; solved: boolean; reveal: boolean } | null>(null);
@@ -227,22 +233,22 @@ export function GameScreen({ config, onExit, onRematch, reviewRecord }: Props) {
   const targets = dropPiece !== null ? legal.filter((m) => m.piece === dropPiece) : selected === null ? [] : legal.filter((m) => m.piece === shown.sq[selected]);
 
   const lastMove = useMemo(() => {
-    const idx = view === null ? rec.actions.length : view;
+    const idx = view === null ? pacing.shown : view;
     const a = rec.actions[idx - 1];
     if (!a || a.t !== 'move') return null;
     return { from: states[idx - 1].pieces[a.piece].at, to: a.to };
-  }, [rec, states, view]);
+  }, [rec, states, view, pacing.shown]);
 
   // Chaos: effects and sounds for each new move (not while replaying).
   const [fx, setFx] = useState<MoveEvents | null>(null);
-  const lastFxPly = useRef(states.length - 1);
+  const lastFxPly = useRef(pacing.shown);
   const wrapRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     setSoundEnabled(save.settings.sound);
-    const n = states.length - 1;
+    const n = pacing.shown;
     if (reviewRecord || n <= lastFxPly.current) { lastFxPly.current = n; return; }
     lastFxPly.current = n;
-    const ev = moveEvents(states[n - 1], live, rec.actions[n - 1], n);
+    const ev = moveEvents(states[n - 1], states[n], rec.actions[n - 1], n);
     if (!ev) return;
     setFx(ev);
     // Restart the shake animation without remounting the board (pieces keep sliding).
@@ -261,7 +267,7 @@ export function GameScreen({ config, onExit, onRematch, reviewRecord }: Props) {
     if (ev.check) sfx.check();
     const t = setTimeout(() => setFx((f) => (f?.ply === ev.ply ? null : f)), ev.mate ? 3200 : 1500);
     return () => clearTimeout(t);
-  }, [states.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [pacing.shown]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Loud "your turn" for games where you wait on someone else.
   useYourTurn(isHumanTurn && !reviewing && rec.actions.length > 0, { wrap: wrapRef, announce: isOnline || !!botSeat });
@@ -560,7 +566,8 @@ export function GameScreen({ config, onExit, onRematch, reviewRecord }: Props) {
     const w = shown.result.winners;
     const why = shown.result.reason === 'mode-win' ? MODE_WIN_TEXT[shown.mode] ?? 'by the mode rules!' : REASON_TEXT[shown.result.reason] ?? '';
     status = w.length ? `${w.map((x) => names[x]).join(' & ')} wins ${why}` : shown.result.reason === 'mode-win' ? 'Draw!' : REASON_TEXT[shown.result.reason] ?? 'Draw';
-  } else if (thinking) status = `${names[shown.turn]} is thinking…`;
+  } else if (pacing.busy && view === null) status = pacing.phase === 'aim' ? `${names[pacing.who ?? other(me)]} goes here!` : `${names[pacing.who ?? other(me)]} picks a piece…`;
+  else if (thinking) status = `${names[shown.turn]} is thinking…`;
   else if (!reviewRecord && shown.turn === me) status = 'Your move!';
   else status = `${names[shown.turn]} to move`;
 
@@ -634,7 +641,8 @@ export function GameScreen({ config, onExit, onRematch, reviewRecord }: Props) {
             interactive={(!reviewing && isHumanTurn) || retrying}
             onSquare={onSquare}
             fx={view === null ? fx : null}
-            overlays={retrying && retry!.reveal && fix ? revealOverlay(states[fix.ply], fix.goodMoves[0]) : note && view === note.ply ? noteOverlay(note) : withFlags(shown, training.overlays ?? party.overlays, me)}
+            onTap={pacing.busy ? pacing.skip : undefined}
+            overlays={retrying && retry!.reveal && fix ? revealOverlay(states[fix.ply], fix.goodMoves[0]) : note && view === note.ply ? noteOverlay(note) : withPace(withFlags(shown, training.overlays ?? party.overlays, me), view === null ? pacing : null)}
           />
           {training.modal}
           {isOnline && net.game === 'draft' && !rec.setup.extra?.armies && (
@@ -901,7 +909,10 @@ export function GameScreen({ config, onExit, onRematch, reviewRecord }: Props) {
           );
         })()}
         {retrying && <button className="btn small" onClick={() => { setRetry(null); setView(null); }}>Back to results</button>}
-        <div className={`status ${shown.result ? 'over' : ''}`} aria-live="polite">{status}</div>
+        <div className={`status ${shown.result ? 'over' : ''} ${pacing.busy && view === null ? 'pacing' : ''}`} aria-live="polite">
+          {status}
+          {pacing.busy && view === null && <button className="btn small skip" onClick={pacing.skip}>Skip ⏭</button>}
+        </div>
         {reviewing ? (
           <div className="review-controls">
             <button className="btn small" onClick={() => setView(0)} aria-label="First move">⏮</button>
@@ -933,11 +944,11 @@ export function GameScreen({ config, onExit, onRematch, reviewRecord }: Props) {
         {analysis === 'loading' && <p className="thinking-dots">Checking every move…</p>}
         {analysis && analysis !== 'loading' && <AnalysisPanel a={analysis} names={names} me={me} note={note} onPick={pickNote} />}
         {(!analysis || analysis === 'loading') && <ol className="moves" aria-label="Moves">
-          {Array.from({ length: Math.ceil(sanList.length / 2) }, (_, i) => (
+          {Array.from({ length: Math.ceil(Math.min(sanList.length, movesShown) / 2) }, (_, i) => (
             <li key={i}>
               <span className="num">{i + 1}.</span>
               <MoveCell san={sanList[i * 2]} idx={i * 2 + 1} view={view} onPick={(n) => setView(n)} />
-              <MoveCell san={sanList[i * 2 + 1]} idx={i * 2 + 2} view={view} onPick={(n) => setView(n)} />
+              <MoveCell san={i * 2 + 1 < movesShown ? sanList[i * 2 + 1] : undefined} idx={i * 2 + 2} view={view} onPick={(n) => setView(n)} />
             </li>
           ))}
         </ol>}
@@ -1008,6 +1019,12 @@ function PlayerBar({ name, rating, avatar, active, captured, speech, colour, not
       </div>
     </div>
   );
+}
+
+/** Watching a bot move: the piece it picked, then the square it is going to. */
+function withPace(o: import('./Board').BoardOverlays | undefined, p: { pick?: number; aim?: number } | null) {
+  if (!p || (p.pick === undefined && p.aim === undefined)) return o;
+  return { ...(o ?? {}), pick: p.pick, aim: p.aim };
 }
 
 /** Capture the flag: tint both flag squares so everyone can see them. */
