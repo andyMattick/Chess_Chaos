@@ -115,12 +115,20 @@ function compile(gl: WebGLRenderingContext, vs: string, fs: string): WebGLProgra
   return p;
 }
 
-/** Can this device draw the 3D board? (Old phones and some locked-down browsers cannot.) */
+/**
+ * Can this device draw 3D? (Old phones and some locked-down browsers cannot.)
+ * Asked once: every test makes a WebGL context, and browsers only allow a few.
+ */
+let webglOk: boolean | null = null;
 export function webglAvailable(): boolean {
+  if (webglOk !== null) return webglOk;
   try {
     const c = document.createElement('canvas');
-    return !!(c.getContext('webgl') || c.getContext('experimental-webgl'));
-  } catch { return false; }
+    const gl = (c.getContext('webgl') || c.getContext('experimental-webgl')) as WebGLRenderingContext | null;
+    webglOk = !!gl;
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
+  } catch { webglOk = false; }
+  return webglOk;
 }
 
 export class Renderer {
@@ -175,14 +183,15 @@ export class Renderer {
   }
 
   /** Light's view of the scene: an orthographic box round the board and its world. */
-  static lightMatrix(sun: Vec3, radius: number): Mat4 {
-    const eye: Vec3 = [sun[0] * radius * 2, sun[1] * radius * 2, sun[2] * radius * 2];
-    return multiply(ortho(-radius, radius, -radius, radius, 0.1, radius * 4), lookAt(eye, [0, 0, 0], [0, 1, 0]));
+  static lightMatrix(sun: Vec3, radius: number, c: Vec3 = [0, 0, 0]): Mat4 {
+    const eye: Vec3 = [c[0] + sun[0] * radius * 2, c[1] + sun[1] * radius * 2, c[2] + sun[2] * radius * 2];
+    return multiply(ortho(-radius, radius, -radius, radius, 0.1, radius * 4), lookAt(eye, c, [0, 1, 0]));
   }
 
-  render(draws: Draw[], v: View, light: Lighting, shadowRadius: number) {
+  /** Draw a frame. Shadows cover `shadowRadius` round `shadowCentre` (the board, or the hero in the town). */
+  render(draws: Draw[], v: View, light: Lighting, shadowRadius: number, shadowCentre: Vec3 = [0, 0, 0]) {
     const gl = this.gl;
-    const lightVP = Renderer.lightMatrix(light.sun, shadowRadius);
+    const lightVP = Renderer.lightMatrix(light.sun, shadowRadius, shadowCentre);
     gl.enable(gl.DEPTH_TEST);
     gl.disable(gl.CULL_FACE);
     // Blending is left on by the last frame's see-through pass: the depth pass must not blend.

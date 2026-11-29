@@ -75,10 +75,8 @@ export function Board(props: BoardProps & { onTap?: () => void }) {
   return flat ? svg : <Board3D {...props} fallback={svg} />;
 }
 
-let webglOk: boolean | null = null;
 function webgl(): boolean {
-  if (webglOk === null) webglOk = typeof document !== 'undefined' && webglAvailable();
-  return webglOk;
+  return typeof document !== 'undefined' && webglAvailable();
 }
 
 /** The flat SVG board (the 2D fallback): the three-player hexagon has its own drawing. */
