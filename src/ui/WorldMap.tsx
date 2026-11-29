@@ -315,22 +315,22 @@ function SignpostArt({ s, names }: { s: Signpost; names: Record<string, string> 
       <rect x={cx - 3} y={Y - 14} width={6} height={52} rx={2} fill={WOOD_DARK} stroke={INK} strokeWidth={1.8} />
       {s.arms.map((a, i) => {
         const name = names[a.to] ?? a.to;
-        const w = name.length * 6.6 + 22;
-        const top = (s.arms.length >= 3 ? Y - 12 : Y - 2) + i * 15;
+        const w = name.length * 7.6 + 24;
+        const top = (s.arms.length >= 3 ? Y - 12 : Y - 2) + i * 17;
         // left/right planks point that way; up/down planks sit centred with an arrow on them
         const x0 = a.dir === 'left' ? cx - w + 6 : a.dir === 'right' ? cx - 6 : cx - w / 2;
         const tip = 7;
         const d = a.dir === 'left'
-          ? `M${x0} ${top + 6} l${tip} -6 h${w - tip} v12 h${-(w - tip)} z`
+          ? `M${x0} ${top + 7} l${tip} -7 h${w - tip} v14 h${-(w - tip)} z`
           : a.dir === 'right'
-            ? `M${x0} ${top} h${w - tip} l${tip} 6 l${-tip} 6 h${-(w - tip)} z`
-            : `M${x0} ${top} h${w} v12 h${-w} z`;
+            ? `M${x0} ${top} h${w - tip} l${tip} 7 l${-tip} 7 h${-(w - tip)} z`
+            : `M${x0} ${top} h${w} v14 h${-w} z`;
         const arrow = a.dir === 'up' ? '↑ ' : a.dir === 'down' ? '↓ ' : '';
         const tx = a.dir === 'left' ? x0 + tip + (w - tip) / 2 : a.dir === 'right' ? x0 + (w - tip) / 2 : cx;
         return (
           <g key={a.to}>
             <path d={d} fill={i % 2 ? '#c98b4b' : WOOD} stroke={INK} strokeWidth={1.8} strokeLinejoin="round" />
-            <text className="sign-text" x={tx} y={top + 9.5} fontSize={9.5} fontWeight={800} textAnchor="middle" fill="#fffaf0">{arrow}{name}</text>
+            <text className="sign-text" x={tx} y={top + 11} fontSize={11} fontWeight={800} textAnchor="middle" fill="#fffaf0">{arrow}{name}</text>
           </g>
         );
       })}
@@ -535,11 +535,12 @@ function Cave({ p, X, Y, W, H, doorX, badge, glow }: { p: Place; X: number; Y: n
 }
 
 function Label({ x, y, text }: { x: number; y: number; text: string }) {
-  const w = text.length * 5.6 + 10;
+  // At least 12 px on a phone (graphics check, 2026-11-29).
+  const w = text.length * 6.7 + 12;
   return (
     <g className="house-label" pointerEvents="none">
-      <rect x={x - w / 2} y={y} width={w} height={13} rx={6} fill="rgba(255,250,240,0.92)" stroke="#2d2a3e" strokeWidth={1.2} />
-      <text x={x} y={y + 10} fontSize={9.5} fontWeight={800} textAnchor="middle" fill="#2d2a3e">{text}</text>
+      <rect x={x - w / 2} y={y} width={w} height={15.5} rx={7} fill="rgba(255,250,240,0.94)" stroke="#2d2a3e" strokeWidth={1.2} />
+      <text x={x} y={y + 11.8} fontSize={11.5} fontWeight={800} textAnchor="middle" fill="#2d2a3e">{text}</text>
     </g>
   );
 }
