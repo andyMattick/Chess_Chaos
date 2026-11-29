@@ -1094,6 +1094,13 @@ svg.world-card-emoji { width: 2.2rem; height: 2.2rem; flex: none; }
 .home .home-head { flex-wrap: nowrap; margin-top: 2px; }
 .home-hint { margin: 4px 2px 6px; font-weight: 700; color: var(--muted); }
 .home .world { margin-top: 0; }
+/* The map is the home screen: on a tall tablet let it fill the screen; on a phone held sideways, shrink the heading so the map fits. */
+@media (min-height: 900px) and (min-width: 701px) { .home .world-view { height: min(calc(100svh - 260px), 980px); } }
+@media (max-height: 500px) and (min-width: 600px) {
+  .home .logo { font-size: 1.3rem; }
+  .home .logo-motto, .home .home-hint { display: none; }
+  .home .world-view { height: calc(100svh - 84px); min-height: 280px; }
+}
 @media (max-width: 700px) {
   .home .logo { font-size: 1.9rem; }
   .home .logo-motto { display: none; }
@@ -1171,3 +1178,16 @@ svg.world-card-emoji { width: 2.2rem; height: 2.2rem; flex: none; }
 details > summary { min-height: 44px; display: flex; align-items: center; gap: 6px; cursor: pointer; }
 .settings label, label:has(> input[type=checkbox]) { display: flex; align-items: center; gap: 10px; min-height: 40px; }
 input[type=checkbox] { width: 22px; height: 22px; flex: none; accent-color: var(--go); }
+
+/* ---------- 3D town (owner, 2026-11-29) ---------- */
+.town3d { position: absolute; inset: 0; }
+.town3d-canvas { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+.t3-labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.t3-labels > div { position: absolute; left: 0; top: 0; will-change: transform; white-space: nowrap; }
+.t3-name { display: flex; align-items: center; gap: 4px; padding: 2px 8px 2px 4px; background: rgba(255, 250, 240, 0.94); border: 2px solid var(--ink); border-radius: 12px; font: 800 13px var(--body); color: var(--ink); }
+.t3-name.on { background: var(--sun); }
+.t3-name svg.t3-icon { width: 20px; height: 20px; }
+.t3-badge { background: #ff5a3c; color: #fff; border-radius: 9px; padding: 0 5px; font-size: 12px; margin-left: 2px; }
+.t3-district { font: 800 15px var(--hand); background: #fff6e0; border: 3px solid #8a5a2b; border-radius: 8px; padding: 1px 10px; color: var(--ink); }
+.t3-arm { font: 800 12px var(--hand); color: #fffaf0; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7); }
+.t3-reset { position: absolute; bottom: 12px; left: 12px; z-index: 3; }

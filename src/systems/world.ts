@@ -3,9 +3,9 @@
  * roads from the town square to every door, trees and flowers, and finding
  * a path for a tap. Pure and deterministic, so the map is the same every visit.
  */
-import { DISTRICTS, districtAt, doorOf, PLACES, SIGNPOSTS, wallBetween, WATER, WORLD_H, WORLD_START, WORLD_W, type District, type Place, type Signpost } from '../content/world';
+import { DISTRICTS, districtAt, doorOf, PLACES, wallBetween, WATER, WORLD_H, WORLD_START, WORLD_W, type District, type Place } from '../content/world';
 
-export type Ground = 'grass' | 'road' | 'tree' | 'flowers' | 'water' | 'building' | 'sign';
+export type Ground = 'grass' | 'road' | 'tree' | 'flowers' | 'water' | 'building';
 export interface Tile { x: number; y: number }
 
 const key = (t: Tile) => t.y * WORLD_W + t.x;
@@ -49,7 +49,6 @@ export interface World {
   /** Parts of town that have at least one of these places, with their name boards. */
   districts: District[];
   /** Signposts, with arms only for parts of town that are shown. */
-  signposts: Signpost[];
 }
 
 /** Lay out the world for these places (some places are hidden in Pet World or with Chess.com off). */
@@ -63,24 +62,21 @@ export function buildWorld(places: Place[] = PLACES): World {
   places.forEach((p, i) => {
     for (let y = p.y; y < p.y + p.h; y++) for (let x = p.x; x < p.x + p.w; x++) { ground[key({ x, y })] = 'building'; placeAt[key({ x, y })] = i; }
   });
-  // Name boards and signposts stand on their own tile, so roads go round them.
+  // The parts of town with something in them (each has a name board over its gate).
   const districts = DISTRICTS.filter((d) => places.some((p) => p.district === d.id));
-  const signposts = SIGNPOSTS.map((s) => ({ ...s, arms: s.arms.filter((a) => districts.some((d) => d.id === a.to)) })).filter((s) => s.arms.length);
-  for (const s of signposts) ground[key(s)] = 'sign';
   // Roads: the shortest way from the town square to every door.
   const walk = (t: Tile) => ground[key(t)] === 'grass' || ground[key(t)] === 'road';
   const prev = bfs(WORLD_START, walk);
   for (const p of places) for (const t of walkBack(prev, doorOf(p))) ground[key(t)] = 'road';
   // Inside the town it stays tidy (owner, 2026-11-25: "still pretty chaotic"): no stray trees in the
-  // walled parts, the square or the main street, just a few flowers in the yards, never by a door or a sign.
+  // walled parts, the square or the main street, just a few flowers in the yards, never by a door.
   const nearDoor = (t: Tile) => places.some((p) => { const d = doorOf(p); return Math.abs(d.x - t.x) + Math.abs(d.y - t.y) <= 1; });
-  const nearSign = (t: Tile) => signposts.some((s) => Math.abs(s.x - t.x) <= 1 && Math.abs(s.y - t.y) <= 1);
   for (let y = 1; y < WORLD_H; y++) for (let x = 1; x < WORLD_W - 1; x++) {
     const t = { x, y };
-    if (ground[key(t)] !== 'grass' || nearDoor(t) || nearSign(t) || !districtAt(x, y)) continue;
-    if (hash(x, y) < 0.14) ground[key(t)] = 'flowers';
+    if (ground[key(t)] !== 'grass' || nearDoor(t) || !districtAt(x, y)) continue;
+    if (hash(x, y) < 0.07) ground[key(t)] = 'flowers'; // fewer (owner, 2026-11-29: "it's very crowded")
   }
-  return { ground, placeAt, places, districts, signposts };
+  return { ground, placeAt, places, districts };
 }
 
 export function groundAt(w: World, t: Tile): Ground {

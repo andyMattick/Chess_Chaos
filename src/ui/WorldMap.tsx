@@ -1,12 +1,14 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type ReactElement } from 'react';
 import { skinFor } from '../content/cosmetics';
-import { districtAt, doorOf, GATE_STEP, MAIN_STREET, SQUARE, wallBetween, WORLD_H, WORLD_START, WORLD_W, type District, type Place, type Signpost } from '../content/world';
+import { districtAt, doorOf, GATE_STEP, MAIN_STREET, SQUARE, wallBetween, WORLD_H, WORLD_START, WORLD_W, type District, type Place } from '../content/world';
 import { buildWorld, canStep, doorPlace, groundAt, pathTo, placeOn, walkable, type Tile } from '../systems/world';
 import { lookOf } from '../storage/storage';
 import { Character } from './skins';
 import { useSave } from './store';
 import { IconShapes, PLACE_ICON, PlaceIcon } from './icons';
 import { joystickDir, knobAt, sameDir, type Dir } from './joystick';
+import { Town3D } from './three/Town3D';
+import { webglAvailable } from './three/renderer';
 
 /**
  * The main screen as a little world to walk around (owner, 2026-11-22): tap
@@ -67,6 +69,14 @@ export function WorldMap({ places, badges, enter }: { places: Place[]; badges: R
     setRoute(path);
   }
 
+  // In 3D the camera can turn: the joystick and arrow keys turn with it, so "up" is always "away from you".
+  const [quarter, setQuarter] = useState(0);
+  function stepView(dx: number, dy: number) {
+    let x = dx, y = dy;
+    for (let i = 0; i < quarter; i++) [x, y] = [y, -x];
+    step(x, y);
+  }
+
   function step(dx: number, dy: number) {
     const n = { x: hero.x + dx, y: hero.y + dy };
     if (dx) setFacing(dx < 0 ? -1 : 1);
@@ -89,7 +99,7 @@ export function WorldMap({ places, badges, enter }: { places: Place[]; badges: R
       if (document.querySelector('.number-modal, .quest-modal')) return;
       const k = e.key.toLowerCase();
       const d = k === 'arrowup' || k === 'w' ? [0, -1] : k === 'arrowdown' || k === 's' ? [0, 1] : k === 'arrowleft' || k === 'a' ? [-1, 0] : k === 'arrowright' || k === 'd' ? [1, 0] : null;
-      if (d) { e.preventDefault(); step(d[0], d[1]); return; }
+      if (d) { e.preventDefault(); stepView(d[0], d[1]); return; }
       if ((k === 'enter' || k === ' ') && here && el?.tagName !== 'BUTTON') { e.preventDefault(); enter(here); }
     };
     window.addEventListener('keydown', onKey);
@@ -110,27 +120,37 @@ export function WorldMap({ places, badges, enter }: { places: Place[]; badges: R
 
   const skin = skinFor(lookOf(save).skins, 'p1', 'king');
   const walking = route.length > 0 || steering;
+  // 3D unless "Flat board and map" is on or the device cannot draw 3D (owner, 2026-11-29).
+  const flat = !!save.settings.flatBoard || !webglAvailable();
+  const flatMap = (
+          <svg
+            className="world-map" viewBox={`0 0 ${WORLD_W * U} ${WORLD_H * U}`} width={worldW} height={worldH}
+            style={{ transform: `translate(${camX}px, ${camY}px)` }} onPointerUp={onTap} role="img" aria-label="Map of the World of C.H.A.O.S."
+          >
+            <Ground world={world} />
+            <Walls />
+            {places.map((p) => <House key={p.id} p={p} badge={badges[p.id]} glow={target?.id === p.id || here?.id === p.id} />)}
+            <Signs world={world} />
+            <g className={`world-hero ${walking ? 'walking' : ''}`} style={{ transform: `translate(${hero.x * U}px, ${hero.y * U}px)` }}>
+              <ellipse cx={U / 2} cy={U - 4} rx={13} ry={4} fill="rgba(0,0,0,0.25)" />
+              <g transform={`translate(${U / 2} 0) scale(${facing} 1) translate(${-U / 2} 0)`}>
+                <g className="hero-bob" transform={`translate(-8 -14) scale(${(U + 16) / 100})`}>
+                  <Character skin={skin} type="king" owner="p1" seed={7} />
+                </g>
+              </g>
+            </g>
+          </svg>
+  );
 
   return (
     <div className="world">
-      <div className="world-view" ref={boxRef}>
-        <svg
-          className="world-map" viewBox={`0 0 ${WORLD_W * U} ${WORLD_H * U}`} width={worldW} height={worldH}
-          style={{ transform: `translate(${camX}px, ${camY}px)` }} onPointerUp={onTap} role="img" aria-label="Map of the World of C.H.A.O.S."
-        >
-          <Ground world={world} />
-          <Walls />
-          {places.map((p) => <House key={p.id} p={p} badge={badges[p.id]} glow={target?.id === p.id || here?.id === p.id} />)}
-          <Signs world={world} />
-          <g className={`world-hero ${walking ? 'walking' : ''}`} style={{ transform: `translate(${hero.x * U}px, ${hero.y * U}px)` }}>
-            <ellipse cx={U / 2} cy={U - 4} rx={13} ry={4} fill="rgba(0,0,0,0.25)" />
-            <g transform={`translate(${U / 2} 0) scale(${facing} 1) translate(${-U / 2} 0)`}>
-              <g className="hero-bob" transform={`translate(-8 -14) scale(${(U + 16) / 100})`}>
-                <Character skin={skin} type="king" owner="p1" seed={7} />
-              </g>
-            </g>
-          </g>
-        </svg>
+      <div className="world-view" ref={boxRef} data-hero={`${hero.x},${hero.y}`}>
+        {flat ? flatMap : (
+          <Town3D
+            world={world} places={places} hero={hero} walking={walking} skin={skin} badges={badges}
+            focus={here?.id ?? (route.length ? target?.id ?? null : null)} onTapTile={walkTo} onQuarter={setQuarter} fallback={flatMap}
+          />
+        )}
         {card && (
           <div className="world-card" role="status" key={card.id}>
             <PlaceIcon id={card.id} emoji={card.emoji} className="world-card-emoji" />
@@ -138,7 +158,7 @@ export function WorldMap({ places, badges, enter }: { places: Place[]; badges: R
             <button className="btn primary" onClick={() => enter(card)}>{here ? 'Go in' : 'Go'}</button>
           </div>
         )}
-        <Joystick onStep={step} onActive={setSteering} />
+        <Joystick onStep={flat ? step : stepView} onActive={setSteering} />
       </div>
     </div>
   );
@@ -254,13 +274,11 @@ function WallPiece({ x1, y1, x2, y2 }: { x1: number; y1: number; x2: number; y2:
   );
 }
 
-/** Name boards over the gates, and the signposts, drawn over the houses so a plank is never hidden behind a roof. */
+/** Name boards over the gates, drawn over the houses so a board is never hidden behind a roof. */
 function Signs({ world }: { world: ReturnType<typeof buildWorld> }) {
-  const names = Object.fromEntries(world.districts.map((d) => [d.id, d.name]));
   return (
     <g>
       {world.districts.map((d) => <GateArt key={d.id} d={d} />)}
-      {world.signposts.map((s) => <SignpostArt key={`${s.x},${s.y}`} s={s} names={names} />)}
     </g>
   );
 }
@@ -302,38 +320,6 @@ function GateArt({ d }: { d: District }) {
       <rect x={bx - w / 2 + 3} y={by - 9} width={w - 6} height={18} rx={3} fill="#fff6e0" />
       <IconShapes name={d.icon} x={bx - w / 2 + 5} y={by - 8} size={16} />
       <text className="sign-text" x={bx - w / 2 + 25} y={by + 5} fontSize={13} fontWeight={800} fill={INK}>{d.name}</text>
-    </g>
-  );
-}
-
-/** A plain wooden signpost: one plank per arm, pointing the way to a part of town. */
-function SignpostArt({ s, names }: { s: Signpost; names: Record<string, string> }) {
-  const cx = s.x * U + U / 2, Y = s.y * U;
-  return (
-    <g className="signpost" pointerEvents="none">
-      <ellipse cx={cx} cy={Y + 37} rx={8} ry={3} fill="rgba(0,0,0,0.22)" />
-      <rect x={cx - 3} y={Y - 14} width={6} height={52} rx={2} fill={WOOD_DARK} stroke={INK} strokeWidth={1.8} />
-      {s.arms.map((a, i) => {
-        const name = names[a.to] ?? a.to;
-        const w = name.length * 7.6 + 24;
-        const top = (s.arms.length >= 3 ? Y - 12 : Y - 2) + i * 17;
-        // left/right planks point that way; up/down planks sit centred with an arrow on them
-        const x0 = a.dir === 'left' ? cx - w + 6 : a.dir === 'right' ? cx - 6 : cx - w / 2;
-        const tip = 7;
-        const d = a.dir === 'left'
-          ? `M${x0} ${top + 7} l${tip} -7 h${w - tip} v14 h${-(w - tip)} z`
-          : a.dir === 'right'
-            ? `M${x0} ${top} h${w - tip} l${tip} 7 l${-tip} 7 h${-(w - tip)} z`
-            : `M${x0} ${top} h${w} v14 h${-w} z`;
-        const arrow = a.dir === 'up' ? '↑ ' : a.dir === 'down' ? '↓ ' : '';
-        const tx = a.dir === 'left' ? x0 + tip + (w - tip) / 2 : a.dir === 'right' ? x0 + (w - tip) / 2 : cx;
-        return (
-          <g key={a.to}>
-            <path d={d} fill={i % 2 ? '#c98b4b' : WOOD} stroke={INK} strokeWidth={1.8} strokeLinejoin="round" />
-            <text className="sign-text" x={tx} y={top + 11} fontSize={11} fontWeight={800} textAnchor="middle" fill="#fffaf0">{arrow}{name}</text>
-          </g>
-        );
-      })}
     </g>
   );
 }

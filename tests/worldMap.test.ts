@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DISTRICTS, districtAt, doorOf, GATE_STEP, PLACES, SIGNPOSTS, wallBetween, WORLD_H, WORLD_START, WORLD_W } from '../src/content/world';
+import { DISTRICTS, districtAt, doorOf, GATE_STEP, MAIN_STREET, PLACES, SQUARE, wallBetween, WORLD_H, WORLD_START, WORLD_W } from '../src/content/world';
 import { buildWorld, canStep, doorPlace, groundAt, pathTo, placeOn, walkable } from '../src/systems/world';
 
 const HOME_SCREENS = ['bots', 'online', 'party', 'levelup', 'modes', 'battle', 'challenges', 'minis', 'train', 'openings', 'puzzles', 'wardrobe', 'cards', 'history', 'leaderboard', 'chesscom', 'daily'];
@@ -54,8 +54,7 @@ describe('World of C.H.A.O.S. map', () => {
     const w2 = buildWorld(fewer);
     for (const p of fewer) expect(pathTo(w2, WORLD_START, doorOf(p)).length).toBeGreaterThan(0);
     expect(placeOn(w2, { x: 4, y: 19 })).toBeNull(); // the Harbour is hidden
-    expect(w2.districts.map((d) => d.id)).not.toContain('friends'); // nothing left there: no board, no signpost arm
-    expect(w2.signposts.flatMap((s) => s.arms.map((a) => a.to))).not.toContain('friends');
+    expect(w2.districts.map((d) => d.id)).not.toContain('friends'); // nothing left there: no board
   });
 
   it('tapping water or a tree walks next to it; tapping where you stand does nothing', () => {
@@ -66,7 +65,7 @@ describe('World of C.H.A.O.S. map', () => {
     expect(shore[shore.length - 1]).toEqual({ x: 8, y: 21 });
   });
 
-  it('groups the places into parts of town, each with a name board, and the signposts point the right way', () => {
+  it('groups the places into parts of town, each with a name board over a gate you can walk through', () => {
     // Owner, 2026-11-25: "organize the buildings into train, play, records, etc."
     for (const p of PLACES) {
       if (p.district === 'square') continue;
@@ -81,18 +80,12 @@ describe('World of C.H.A.O.S. map', () => {
         expect(districtAt(out.x, out.y), `${d.id} gate`).toBeNull();
         expect(canStep(w, out, g) && canStep(w, g, out), `${d.id} gate at ${g.x},${g.y}`).toBe(true);
       }
-      expect(SIGNPOSTS.some((s) => s.arms.some((a) => a.to === d.id)), `a signpost points to ${d.id}`).toBe(true);
     }
-    for (const s of SIGNPOSTS) {
-      expect(groundAt(w, s)).toBe('sign');
-      for (const a of s.arms) {
-        const d = DISTRICTS.find((x) => x.id === a.to)!;
-        const cx = d.area.x + d.area.w / 2, cy = d.area.y + d.area.h / 2;
-        if (a.dir === 'up') expect(cy, a.to).toBeLessThan(s.y);
-        if (a.dir === 'down') expect(cy, a.to).toBeGreaterThan(s.y);
-        if (a.dir === 'left') expect(cx, a.to).toBeLessThan(s.x);
-        if (a.dir === 'right') expect(cx, a.to).toBeGreaterThan(s.x);
-      }
+    // Owner, 2026-11-29: "Either remove signposts or use them and make them so I can walk through". They are gone:
+    // nothing stands in the square or on the main street, so every tile there can be walked on.
+    for (const r of [SQUARE, MAIN_STREET]) for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) {
+      if (placeOn(w, { x, y })) continue; // the Quest Board stands in the square
+      expect(walkable(w, { x, y }), `${x},${y}`).toBe(true);
     }
   });
 
