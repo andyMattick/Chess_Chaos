@@ -78,7 +78,7 @@ export function buildWorld(places: Place[] = PLACES): World {
   for (let y = 1; y < WORLD_H; y++) for (let x = 1; x < WORLD_W - 1; x++) {
     const t = { x, y };
     if (ground[key(t)] !== 'grass' || nearDoor(t) || nearSign(t) || !districtAt(x, y)) continue;
-    if (hash(x, y) < 0.14) ground[key(t)] = 'flowers';
+    if (hash(x, y) < 0.07) ground[key(t)] = 'flowers'; // fewer (owner, 2026-11-29: "it's very crowded")
   }
   return { ground, placeAt, places, districts, signposts };
 }
