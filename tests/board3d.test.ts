@@ -120,7 +120,7 @@ describe('3D kit', () => {
           let minY = Infinity, maxR = 0;
           for (let i = 0; i < m.position.length; i += 3) { minY = Math.min(minY, m.position[i + 1]); maxR = Math.max(maxR, Math.hypot(m.position[i], m.position[i + 2])); }
           expect(minY, `${skin} ${type} floats`).toBeGreaterThan(-0.06);
-          expect(maxR, `${skin} ${type} too wide`).toBeLessThan(0.8);
+          expect(maxR, `${skin} ${type} too wide`).toBeLessThan(0.9); // ears and tails may poke a little into the next square, bodies may not
         }
       }
     }

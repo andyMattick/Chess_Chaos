@@ -130,9 +130,11 @@ export function Board3D(props: Board3DProps) {
     const dpr = Math.min(window.devicePixelRatio || 1, detail === 'low' ? 1.5 : 2);
     c.width = Math.round(size.w * dpr);
     c.height = Math.round(size.h * dpr);
-    const corners: Vec3[] = layout.outline.flatMap(([x, z]) => [[x * 1.12, 0.05, z * 1.12], [x * 1.12, 0.9, z * 1.12]] as Vec3[]);
-    const home = { yaw: 0, pitch: DEFAULT_PITCH, dist: 14, tx: 0, tz: 0 };
-    home.dist = fitDistance(home, size.w / size.h, corners, 0.94);
+    // Fit the board (with its frame, and room for the far pieces) to the stage. A tall stage
+    // (phone) looks down more steeply so the far side stays big enough to read.
+    const corners: Vec3[] = layout.outline.flatMap(([x, z]) => [[x * 1.07, 0.05, z * 1.07], [x, 1.1, z]] as Vec3[]);
+    const home = { yaw: 0, pitch: size.w / size.h < 1.15 ? 1.1 : DEFAULT_PITCH, dist: 14, tx: 0, tz: 0 };
+    home.dist = fitDistance(home, size.w / size.h, corners, 0.98);
     st.home = home;
     if (!st.moved || st.prevLayout !== layoutKey) { st.orbit = { ...home }; st.goal = null; st.moved = false; }
     st.prevLayout = layoutKey;

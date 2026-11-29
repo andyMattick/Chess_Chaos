@@ -2,7 +2,7 @@ import { COLOURWAYS, parseSkin, type BaseSkinId, type Palette, type SkinId } fro
 import { setSkinById } from '../../content/collections';
 import { PALETTES } from '../skins';
 import { SET_PALETTES } from '../setSkins';
-import { compose, rgb, rotationX, scaling, translation } from './math';
+import { compose, multiply, rgb, rotationX, scaling, translation } from './math';
 import { MeshBuilder, type MeshData } from './mesh';
 
 /**
@@ -305,9 +305,9 @@ function typeHat(b: MeshBuilder, type: string, top: number, ink: string) {
   void white;
 }
 
+/** The hat sits on the head, a bit bigger than life so it reads from across the board. */
 const hatShift = (b: MeshBuilder, type: string, top: number, ink: string) => {
-  if (type === 'bishop') b.with(translation(0, top - 0.04, 0), () => typeHat(b, type, 0, ink));
-  else typeHat(b, type, top, ink);
+  b.with(multiply(translation(0, type === 'bishop' ? top - 0.04 : top, 0), scaling(1.3)), () => typeHat(b, type, 0, ink));
 };
 
 /** A piece's mesh: a turned classic piece, or a skin character wearing its type hat. */
@@ -320,10 +320,10 @@ export function pieceMesh(skin: SkinId, type: string, owner: string, d: Detail, 
     b.box(0, 0.3, 0, 0.84, 0.6, 0.84, C('#c8553d'));
     for (const y of [0.15, 0.3, 0.45]) b.box(0, y, 0, 0.86, 0.025, 0.86, C('#5a2e1c'));
   } else if (look.base === 'classic') {
-    b.with(scaling(1.22), () => classicPiece(b, type, owner, d));
+    b.with(scaling(1.32), () => classicPiece(b, type, owner, d));
   } else {
     const h = 0.62;
-    b.with(scaling(s * 1.3), () => {
+    b.with(scaling(s * 1.45), () => {
       const top = BODIES[look.base as Exclude<BaseSkinId, 'classic'>](kit(b, look.pal, d, seed), h);
       hatShift(b, type, top, look.pal.ink);
     });

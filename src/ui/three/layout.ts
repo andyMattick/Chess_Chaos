@@ -75,7 +75,7 @@ export function squareAt(layout: BoardLayout, x: number, z: number): number {
 export const TOP = 0;
 export const PIECE_TAP_RADIUS = 0.36;
 /** How tall each piece stands, for tapping (a pawn is short, a king with its crown is tall). */
-const TAP_HEIGHT: Record<string, number> = { pawn: 0.72, knight: 0.92, bishop: 0.95, rook: 0.9, queen: 1.02, king: 1.12, wall: 0.6 };
+const TAP_HEIGHT: Record<string, number> = { pawn: 0.8, knight: 1.05, bishop: 1.08, rook: 1.0, queen: 1.15, king: 1.28, wall: 0.6 };
 export function tapHeight(base: string): number { return TAP_HEIGHT[base] ?? 0.9; }
 export interface TapPiece { sq: number; h: number }
 
