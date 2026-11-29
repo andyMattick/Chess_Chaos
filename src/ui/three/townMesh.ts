@@ -89,16 +89,6 @@ export function townMesh(world: World, places: Place[], d: Detail): MeshData {
   // ---- houses ----
   for (const p of places) house(b, p, d);
 
-  // ---- signposts (the words are labels) ----
-  for (const s of world.signposts) {
-    b.box(s.x + 0.5, 0.6, s.y + 0.5, 0.1, 1.2, 0.1, C('#8a5a2b'));
-    s.arms.forEach((a, i) => {
-      const dir = a.dir === 'left' ? -1 : a.dir === 'right' ? 1 : 0;
-      const yy = 1.05 - i * 0.24;
-      b.box(s.x + 0.5 + dir * 0.32, yy, s.y + 0.5, dir ? 0.62 : 0.5, 0.18, 0.05, C(i % 2 ? '#c98b4b' : '#b77a3d'));
-      if (dir) b.with(compose([s.x + 0.5 + dir * 0.66, yy, s.y + 0.5], 0, 1, 0, Math.PI / 4), () => b.box(0, 0, 0, 0.13, 0.13, 0.05, C(i % 2 ? '#c98b4b' : '#b77a3d')));
-    });
-  }
   return b.build();
 }
 

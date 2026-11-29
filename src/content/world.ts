@@ -95,16 +95,6 @@ export const DISTRICTS: District[] = [
 export const SQUARE = { x: 1, y: 8, w: 14, h: 3 };
 export const MAIN_STREET = { x: 7, y: 11, w: 2, h: 11 };
 
-/**
- * Plain wooden signposts, each arm pointing to a part of town. They stand on
- * their own tile, never on a road.
- */
-export interface Signpost { x: number; y: number; arms: { dir: 'up' | 'down' | 'left' | 'right'; to: DistrictId }[] }
-export const SIGNPOSTS: Signpost[] = [
-  { x: 6, y: 10, arms: [{ dir: 'up', to: 'play' }, { dir: 'left', to: 'train' }, { dir: 'right', to: 'records' }] },
-  { x: 8, y: 16, arms: [{ dir: 'left', to: 'friends' }, { dir: 'right', to: 'shops' }] },
-];
-
 export function districtAt(x: number, y: number): District | null {
   return DISTRICTS.find((d) => x >= d.area.x && y >= d.area.y && x < d.area.x + d.area.w && y < d.area.y + d.area.h) ?? null;
 }

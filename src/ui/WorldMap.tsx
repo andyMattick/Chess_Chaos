@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type ReactElement } from 'react';
 import { skinFor } from '../content/cosmetics';
-import { districtAt, doorOf, GATE_STEP, MAIN_STREET, SQUARE, wallBetween, WORLD_H, WORLD_START, WORLD_W, type District, type Place, type Signpost } from '../content/world';
+import { districtAt, doorOf, GATE_STEP, MAIN_STREET, SQUARE, wallBetween, WORLD_H, WORLD_START, WORLD_W, type District, type Place } from '../content/world';
 import { buildWorld, canStep, doorPlace, groundAt, pathTo, placeOn, walkable, type Tile } from '../systems/world';
 import { lookOf } from '../storage/storage';
 import { Character } from './skins';
@@ -274,13 +274,11 @@ function WallPiece({ x1, y1, x2, y2 }: { x1: number; y1: number; x2: number; y2:
   );
 }
 
-/** Name boards over the gates, and the signposts, drawn over the houses so a plank is never hidden behind a roof. */
+/** Name boards over the gates, drawn over the houses so a board is never hidden behind a roof. */
 function Signs({ world }: { world: ReturnType<typeof buildWorld> }) {
-  const names = Object.fromEntries(world.districts.map((d) => [d.id, d.name]));
   return (
     <g>
       {world.districts.map((d) => <GateArt key={d.id} d={d} />)}
-      {world.signposts.map((s) => <SignpostArt key={`${s.x},${s.y}`} s={s} names={names} />)}
     </g>
   );
 }
@@ -322,38 +320,6 @@ function GateArt({ d }: { d: District }) {
       <rect x={bx - w / 2 + 3} y={by - 9} width={w - 6} height={18} rx={3} fill="#fff6e0" />
       <IconShapes name={d.icon} x={bx - w / 2 + 5} y={by - 8} size={16} />
       <text className="sign-text" x={bx - w / 2 + 25} y={by + 5} fontSize={13} fontWeight={800} fill={INK}>{d.name}</text>
-    </g>
-  );
-}
-
-/** A plain wooden signpost: one plank per arm, pointing the way to a part of town. */
-function SignpostArt({ s, names }: { s: Signpost; names: Record<string, string> }) {
-  const cx = s.x * U + U / 2, Y = s.y * U;
-  return (
-    <g className="signpost" pointerEvents="none">
-      <ellipse cx={cx} cy={Y + 37} rx={8} ry={3} fill="rgba(0,0,0,0.22)" />
-      <rect x={cx - 3} y={Y - 14} width={6} height={52} rx={2} fill={WOOD_DARK} stroke={INK} strokeWidth={1.8} />
-      {s.arms.map((a, i) => {
-        const name = names[a.to] ?? a.to;
-        const w = name.length * 7.6 + 24;
-        const top = (s.arms.length >= 3 ? Y - 12 : Y - 2) + i * 17;
-        // left/right planks point that way; up/down planks sit centred with an arrow on them
-        const x0 = a.dir === 'left' ? cx - w + 6 : a.dir === 'right' ? cx - 6 : cx - w / 2;
-        const tip = 7;
-        const d = a.dir === 'left'
-          ? `M${x0} ${top + 7} l${tip} -7 h${w - tip} v14 h${-(w - tip)} z`
-          : a.dir === 'right'
-            ? `M${x0} ${top} h${w - tip} l${tip} 7 l${-tip} 7 h${-(w - tip)} z`
-            : `M${x0} ${top} h${w} v14 h${-w} z`;
-        const arrow = a.dir === 'up' ? '↑ ' : a.dir === 'down' ? '↓ ' : '';
-        const tx = a.dir === 'left' ? x0 + tip + (w - tip) / 2 : a.dir === 'right' ? x0 + (w - tip) / 2 : cx;
-        return (
-          <g key={a.to}>
-            <path d={d} fill={i % 2 ? '#c98b4b' : WOOD} stroke={INK} strokeWidth={1.8} strokeLinejoin="round" />
-            <text className="sign-text" x={tx} y={top + 11} fontSize={11} fontWeight={800} textAnchor="middle" fill="#fffaf0">{arrow}{name}</text>
-          </g>
-        );
-      })}
     </g>
   );
 }
