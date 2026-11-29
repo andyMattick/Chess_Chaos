@@ -71,7 +71,7 @@ const home = async () => {
   const b = page.getByRole('button', { name: /^(Home|Back)$/ }).first();
   await b.scrollIntoViewIfNeeded({ timeout: 5000 });
   await b.click({ timeout: 8000 });
-  await page.locator('svg.world-map').waitFor({ timeout: 8000 });
+  await page.locator('.world-view').waitFor({ timeout: 8000 });
 };
 /** Board squares and the screen point to tap for each (works for the SVG and the 3D board). */
 const squares = () => page.evaluate(() => {
@@ -110,7 +110,7 @@ await page.getByText("Let's go!").click().catch(() => {});
 for (const t of ["I'm new to chess"]) { const a = page.getByText(t); if (await a.waitFor({ timeout: 3000 }).then(() => true).catch(() => false)) await a.click(); }
 { const a = page.locator('.number-modal'); if (await a.waitFor({ timeout: 3000 }).then(() => true).catch(() => false)) await a.getByRole('button', { name: 'Not now' }).click(); }
 
-await shot('home', async () => { await page.locator('svg.world-map').waitFor({ timeout: 8000 }); });
+await shot('home', async () => { await page.locator('.world-view').waitFor({ timeout: 8000 }); });
 await shot('bot select', async () => { await place('Bot Tower'); await page.getByText('The Bot Path').waitFor({ timeout: 8000 }); });
 await shot('game against a bot', async () => {
   await page.locator('.path-info').first().click();

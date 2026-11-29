@@ -46,8 +46,10 @@ const place = async (name) => {
   if (!(await list.evaluate((d) => d.open))) await list.locator('summary').click();
   await list.getByRole('button', { name: new RegExp(`^(\\S+\\s*)?${name}`) }).first().click();
 };
-/** Tap a tile on the map (it must be on screen). */
+/** Tap a tile on the map (it must be on screen). The 3D town says where a tile is on the page; the flat map is a grid. */
 const tapTile = async (x, y) => {
+  const at = await page.evaluate(([x, y]) => document.querySelector('canvas.town3d-canvas')?.__town3d?.project(x + 0.5, 0.3, y + 0.5) ?? null, [x, y]);
+  if (at) return page.mouse.click(at.x, at.y);
   const bb = await page.locator('svg.world-map').boundingBox();
   await page.mouse.click(bb.x + (x + 0.5) * (bb.width / 16), bb.y + (y + 0.5) * (bb.height / 24));
 };
@@ -69,10 +71,10 @@ await step('player number question (say not now)', async () => {
   const ask = page.locator('.number-modal');
   if (await ask.waitFor({ timeout: 3000 }).then(() => true).catch(() => false)) await ask.getByRole('button', { name: 'Not now' }).click();
 });
-await step('home screen', async () => { await page.locator('svg.world-map').waitFor({ timeout: 5000 }); });
+await step('home screen', async () => { await page.locator('.world-view').waitFor({ timeout: 5000 }); });
 await step('walk with the joystick', async () => {
   // Owner, 2026-11-27: a joystick on the map. Hold it to one side and the hero keeps walking; let go and it stops.
-  const hero = () => page.locator('.world-hero').evaluate((g) => g.style.transform);
+  const hero = () => page.locator('.world-view').evaluate((v) => v.dataset.hero);
   const joy = await page.locator('.joystick').boundingBox();
   if (!joy) throw new Error('no joystick on the map');
   const cx = joy.x + joy.width / 2, cy = joy.y + joy.height / 2;
@@ -90,8 +92,18 @@ await step('walk with the joystick', async () => {
   if (!way) throw new Error('the hero did not move with the joystick');
   await page.waitForTimeout(400);
   if ((await hero()) !== moved) throw new Error('the hero kept walking after letting go');
-  // Walk back the same way, so the next steps find the map where they expect it.
-  for (let i = 0; i < 12 && (await hero()) !== start; i++) { await hold(-way[0], -way[1], 60); await page.waitForTimeout(200); }
+  // Walk back with the arrow keys (one step a press), so the next steps find the map where they expect it. A slow
+  // (software) 3D renderer can stretch a short joystick push into a few steps, so the joystick can't be counted on for this.
+  const key = { '-40,0': 'ArrowRight', '40,0': 'ArrowLeft', '0,40': 'ArrowUp', '0,-40': 'ArrowDown' }[way.join(',')];
+  const back = { ArrowRight: 'ArrowLeft', ArrowLeft: 'ArrowRight', ArrowUp: 'ArrowDown', ArrowDown: 'ArrowUp' };
+  const at = (s) => s.split(',').map(Number);
+  const [sx, sy] = at(start), [mx, my] = at(moved);
+  const sign = Math.sign(mx - sx + my - sy);
+  for (let i = 0; i < 30 && (await hero()) !== start; i++) {
+    const [hx, hy] = at(await hero());
+    await page.keyboard.press(Math.sign(hx - sx + hy - sy) === sign ? key : back[key]);
+    await page.waitForTimeout(120);
+  }
   if ((await hero()) !== start) throw new Error('could not walk back with the joystick');
 });
 await step('walk to the quest board', async () => {
@@ -127,7 +139,7 @@ await step('play three moves', async () => {
     await page.waitForFunction((b) => document.querySelectorAll('.moves .mv').length > b + 1 || document.querySelector('.result-card'), before, { timeout: 20000 });
   }
 });
-await step('back home from a game', async () => { await home(); await page.locator('svg.world-map').waitFor({ timeout: 5000 }); });
+await step('back home from a game', async () => { await home(); await page.locator('.world-view').waitFor({ timeout: 5000 }); });
 await step('party match setup', async () => { await place('Party Arena'); await page.waitForTimeout(1500); });
 await step('home again', async () => { await home(); });
 await step('puzzles', async () => { await place('Puzzle Cave'); await page.getByRole('heading', { name: 'Puzzles' }).waitFor({ timeout: 5000 }); });
