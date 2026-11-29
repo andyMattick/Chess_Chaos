@@ -7,6 +7,8 @@ import { Character } from './skins';
 import { useSave } from './store';
 import { IconShapes, PLACE_ICON, PlaceIcon } from './icons';
 import { joystickDir, knobAt, sameDir, type Dir } from './joystick';
+import { Town3D } from './three/Town3D';
+import { webglAvailable } from './three/renderer';
 
 /**
  * The main screen as a little world to walk around (owner, 2026-11-22): tap
@@ -67,6 +69,14 @@ export function WorldMap({ places, badges, enter }: { places: Place[]; badges: R
     setRoute(path);
   }
 
+  // In 3D the camera can turn: the joystick and arrow keys turn with it, so "up" is always "away from you".
+  const [quarter, setQuarter] = useState(0);
+  function stepView(dx: number, dy: number) {
+    let x = dx, y = dy;
+    for (let i = 0; i < quarter; i++) [x, y] = [y, -x];
+    step(x, y);
+  }
+
   function step(dx: number, dy: number) {
     const n = { x: hero.x + dx, y: hero.y + dy };
     if (dx) setFacing(dx < 0 ? -1 : 1);
@@ -89,7 +99,7 @@ export function WorldMap({ places, badges, enter }: { places: Place[]; badges: R
       if (document.querySelector('.number-modal, .quest-modal')) return;
       const k = e.key.toLowerCase();
       const d = k === 'arrowup' || k === 'w' ? [0, -1] : k === 'arrowdown' || k === 's' ? [0, 1] : k === 'arrowleft' || k === 'a' ? [-1, 0] : k === 'arrowright' || k === 'd' ? [1, 0] : null;
-      if (d) { e.preventDefault(); step(d[0], d[1]); return; }
+      if (d) { e.preventDefault(); stepView(d[0], d[1]); return; }
       if ((k === 'enter' || k === ' ') && here && el?.tagName !== 'BUTTON') { e.preventDefault(); enter(here); }
     };
     window.addEventListener('keydown', onKey);
@@ -110,27 +120,37 @@ export function WorldMap({ places, badges, enter }: { places: Place[]; badges: R
 
   const skin = skinFor(lookOf(save).skins, 'p1', 'king');
   const walking = route.length > 0 || steering;
+  // 3D unless "Flat board and map" is on or the device cannot draw 3D (owner, 2026-11-29).
+  const flat = !!save.settings.flatBoard || !webglAvailable();
+  const flatMap = (
+          <svg
+            className="world-map" viewBox={`0 0 ${WORLD_W * U} ${WORLD_H * U}`} width={worldW} height={worldH}
+            style={{ transform: `translate(${camX}px, ${camY}px)` }} onPointerUp={onTap} role="img" aria-label="Map of the World of C.H.A.O.S."
+          >
+            <Ground world={world} />
+            <Walls />
+            {places.map((p) => <House key={p.id} p={p} badge={badges[p.id]} glow={target?.id === p.id || here?.id === p.id} />)}
+            <Signs world={world} />
+            <g className={`world-hero ${walking ? 'walking' : ''}`} style={{ transform: `translate(${hero.x * U}px, ${hero.y * U}px)` }}>
+              <ellipse cx={U / 2} cy={U - 4} rx={13} ry={4} fill="rgba(0,0,0,0.25)" />
+              <g transform={`translate(${U / 2} 0) scale(${facing} 1) translate(${-U / 2} 0)`}>
+                <g className="hero-bob" transform={`translate(-8 -14) scale(${(U + 16) / 100})`}>
+                  <Character skin={skin} type="king" owner="p1" seed={7} />
+                </g>
+              </g>
+            </g>
+          </svg>
+  );
 
   return (
     <div className="world">
-      <div className="world-view" ref={boxRef}>
-        <svg
-          className="world-map" viewBox={`0 0 ${WORLD_W * U} ${WORLD_H * U}`} width={worldW} height={worldH}
-          style={{ transform: `translate(${camX}px, ${camY}px)` }} onPointerUp={onTap} role="img" aria-label="Map of the World of C.H.A.O.S."
-        >
-          <Ground world={world} />
-          <Walls />
-          {places.map((p) => <House key={p.id} p={p} badge={badges[p.id]} glow={target?.id === p.id || here?.id === p.id} />)}
-          <Signs world={world} />
-          <g className={`world-hero ${walking ? 'walking' : ''}`} style={{ transform: `translate(${hero.x * U}px, ${hero.y * U}px)` }}>
-            <ellipse cx={U / 2} cy={U - 4} rx={13} ry={4} fill="rgba(0,0,0,0.25)" />
-            <g transform={`translate(${U / 2} 0) scale(${facing} 1) translate(${-U / 2} 0)`}>
-              <g className="hero-bob" transform={`translate(-8 -14) scale(${(U + 16) / 100})`}>
-                <Character skin={skin} type="king" owner="p1" seed={7} />
-              </g>
-            </g>
-          </g>
-        </svg>
+      <div className="world-view" ref={boxRef} data-hero={`${hero.x},${hero.y}`}>
+        {flat ? flatMap : (
+          <Town3D
+            world={world} places={places} hero={hero} walking={walking} skin={skin} badges={badges}
+            focus={here?.id ?? (route.length ? target?.id ?? null : null)} onTapTile={walkTo} onQuarter={setQuarter} fallback={flatMap}
+          />
+        )}
         {card && (
           <div className="world-card" role="status" key={card.id}>
             <PlaceIcon id={card.id} emoji={card.emoji} className="world-card-emoji" />
@@ -138,7 +158,7 @@ export function WorldMap({ places, badges, enter }: { places: Place[]; badges: R
             <button className="btn primary" onClick={() => enter(card)}>{here ? 'Go in' : 'Go'}</button>
           </div>
         )}
-        <Joystick onStep={step} onActive={setSteering} />
+        <Joystick onStep={flat ? step : stepView} onActive={setSteering} />
       </div>
     </div>
   );
