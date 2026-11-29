@@ -439,6 +439,8 @@ export function Board3D(props: Board3DProps) {
         });
       },
       targets: () => latest.current.targets.length,
+      occupied: () => piecesAt.map((p) => p.sq),
+      busy: () => ({ moving: st.anims.size, falling: st.fallen.length }),
       targetSquares: () => latest.current.targets.map((m) => m.to),
       pick: (x: number, y: number) => pickSquare(layout, rayAt(vp, w, h, x, y), piecesAt, pieceScale(layout)),
       orbit: () => ({ ...st.orbit }),
