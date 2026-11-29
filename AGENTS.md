@@ -25,7 +25,9 @@ acceptance criteria.
 - TypeScript (strict), React, Vite.
 - State: Zustand. Persistence: localStorage behind a single `storage` module with versioned schema.
 - Tests: Vitest for the engine. Playwright smoke test for the main flows.
-- Board: custom SVG renderer. Do not use a third-party board component; the app needs
+- Board: a custom renderer written in this repo. A WebGL 3D board is the default (owner, 2026-11-29:
+  "make the boards and the world as 3d as we can"), with the current SVG board kept as the 2D
+  fallback and as a "Flat board" setting. Do not use a third-party board component; the app needs
   variable board sizes, blocked squares, fairy pieces and per-square overlays.
 - Engine and AI: written in this repo (see `docs/04-engine-architecture.md`). Do not add
   Stockfish or any GPL-licensed code; the owner intends to sell this app. Check the licence
