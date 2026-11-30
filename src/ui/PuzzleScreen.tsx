@@ -33,7 +33,9 @@ export function PuzzleScreen({ back, startGame }: { back: () => void; startGame?
   const save = useSave();
   const p = activeProfile(save);
   const ccOn = !petWorld && save.settings.chesscomEnabled;   // inside Pet World: built-in puzzles only (src/ui/petWorld.ts)
-  const [tab, setTab] = useState<Tab>(ccOn ? 'daily' : 'warmup');
+  // opens on the built-in Warm-ups, which load at once; Chess.com's puzzles are one tap away (weekly checks, 2026-11-20 and 2026-11-26:
+  // opening on Today's showed an empty picture and "Fetching a puzzle…" when Chess.com was slow or blocked)
+  const [tab, setTab] = useState<Tab>('warmup');
   const [puzzle, setPuzzle] = useState<Puzzle | null>(null);
   const [state, setState] = useState<GameState | null>(null);
   const [ply, setPly] = useState(0);

@@ -306,7 +306,8 @@ body[data-land='space'] .player-bar:not(.active) .prating, body[data-land='volca
 .captured svg { width: 28px; height: 28px; margin-left: -8px; }
 .speech {
   position: relative; background: white; border: 3px solid var(--ink); border-radius: var(--wonky2); padding: 3px 12px; font-weight: 800; font-size: 0.95rem;
-  animation: pop 0.25s ease-out; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; transform: rotate(-2deg);
+  /* wraps instead of cutting off (weekly check, 2026-11-26: the first bot's hello read "Hi! I just learne…") */
+  animation: pop 0.25s ease-out; white-space: normal; overflow-wrap: anywhere; line-height: 1.25; min-width: 0; flex: 0 1 auto; transform: rotate(-2deg);
 }
 @keyframes pop { from { transform: scale(0.5); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 
@@ -321,6 +322,9 @@ body[data-land='space'] .player-bar:not(.active) .prating, body[data-land='volca
 }
 .status { font-weight: 900; font-size: 1.25rem; font-family: var(--hand); background: linear-gradient(transparent 55%, rgba(255, 203, 43, 0.7) 55%); width: fit-content; padding: 0 4px; }
 .status.over { background: linear-gradient(transparent 55%, rgba(255, 90, 60, 0.35) 55%); }
+.moves-help { font-size: 0.9rem; }
+.moves-help summary { cursor: pointer; font-weight: 800; }
+.moves-help p { margin: 4px 0 6px; }
 .moves { list-style: none; padding: 0; margin: 0; max-height: 38vh; overflow: auto; display: grid; gap: 2px; font-variant-numeric: tabular-nums; }
 .moves li { display: grid; grid-template-columns: 34px 1fr 1fr; gap: 4px; align-items: center; }
 .moves li:nth-child(even) { background: rgba(255, 203, 43, 0.15); border-radius: 8px; }
