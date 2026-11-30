@@ -943,6 +943,13 @@ export function GameScreen({ config, onExit, onRematch, reviewRecord }: Props) {
         {canAnalyze && !analysis && <button className="btn primary" onClick={runAnalysis}>🔍 Full analysis</button>}
         {analysis === 'loading' && <p className="thinking-dots">Checking every move…</p>}
         {analysis && analysis !== 'loading' && <AnalysisPanel a={analysis} names={names} me={me} note={note} onPick={pickNote} />}
+        {(!analysis || analysis === 'loading') && movesShown > 0 && (
+          // the move list is chess notation; new players get it explained in one line (weekly check, 2026-11-26; AGENTS.md rule 6)
+          <details className="moves-help">
+            <summary>What do these letters mean?</summary>
+            <p>Each move is a piece and the square it went to. N is a knight, B a bishop, R a rook, Q the queen and K the king. No letter means a pawn. So Nc3 means a knight moved to c3, and x means it took a piece there.</p>
+          </details>
+        )}
         {(!analysis || analysis === 'loading') && <ol className="moves" aria-label="Moves">
           {Array.from({ length: Math.ceil(Math.min(sanList.length, movesShown) / 2) }, (_, i) => (
             <li key={i}>
