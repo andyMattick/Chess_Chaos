@@ -57,6 +57,9 @@ const home = async () => {
   const b = page.getByRole('button', { name: /^(Home|Back)$/ }).first();
   await b.scrollIntoViewIfNeeded({ timeout: 5000 });
   await b.click({ timeout: 8000 });
+  // Owner, 2026-12-04: the player-number question comes after the first finished game. Say "Not now" if it shows.
+  const ask = page.locator('.number-modal');
+  if (await ask.waitFor({ timeout: 1500 }).then(() => true).catch(() => false)) await ask.getByRole('button', { name: 'Not now' }).click();
 };
 
 await step('open the app', async () => { await page.goto(URL_); await page.waitForLoadState('networkidle'); });
@@ -67,7 +70,8 @@ await step('placement question (say new to chess)', async () => {
   if (await ask.waitFor({ timeout: 3000 }).then(() => true).catch(() => false)) await ask.click();
 });
 await step('player number question (say not now)', async () => {
-  // Owner, 2026-11-18: new players are asked once for a player number. A first visitor can say no.
+  // Owner, 2026-11-18: new players are asked once for a player number. Since 2026-12-04 it waits for the first
+  // finished game, so a first visitor should not see it here; if it does show, say no.
   const ask = page.locator('.number-modal');
   if (await ask.waitFor({ timeout: 3000 }).then(() => true).catch(() => false)) await ask.getByRole('button', { name: 'Not now' }).click();
 });

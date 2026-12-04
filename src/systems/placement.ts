@@ -101,6 +101,15 @@ export function judgeMove(pz: PlacementPuzzle, state: GameState, ply: number, m:
   }
 }
 
+/**
+ * The player-number question pops up once, after the first finished game rather than before it
+ * (owner, 2026-12-04, from the weekly check: a brand-new child met a long box before ever playing).
+ * Settings, the leaderboard and friends still offer a number at any time.
+ */
+export function readyForNumberAsk(p: { gamesPlayed: number; cloud?: unknown; numberDeclined?: number; levelUp?: { played: number } } | null | undefined): boolean {
+  return !!p && !p.cloud && !p.numberDeclined && (p.gamesPlayed >= 1 || (p.levelUp?.played ?? 0) >= 1);
+}
+
 /** Offer the test once: to a player who has not played yet and has not taken or skipped it. */
 export function needsPlacement(p: { gamesPlayed: number; placement?: unknown } | null | undefined): boolean {
   return !!p && p.gamesPlayed === 0 && !p.placement;
