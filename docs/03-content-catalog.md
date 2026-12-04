@@ -41,7 +41,7 @@ Tier A: small rule change. Tier B: engine work. Tier C: geometry change or hidde
 | MODE-03 | Three-check | A | Normal chess, plus: giving a third check wins | none |
 | MODE-04 | Horde | B | White has 36 pawns and no king; Black has a normal army. Black wins by capturing every pawn; White wins by checkmate | needsStandardArmy, needsCastling (White) |
 | MODE-05 | Shuffle start | A | Back rank randomised, mirrored for both sides, bishops on opposite colours. Castling disabled | needsCastling |
-| MODE-06 | Capture race | A | First player to capture 15 points of material wins (pawn 1, knight 3, bishop 3, rook 5, queen 9). Checkmate also wins | none |
+| MODE-06 | Capture race | A | First player to capture 15 points of material wins (pawn 1, knight 3, bishop 3, rook 5, queen 9). Checkmate also wins. Catch-up bonus: a player 5 or more points behind scores 1 extra point for each capture (owner, 2026-12-04) | none |
 | MODE-07 | Draft | B | Each player has 30 points to buy pieces (king free), picking alternately, then places them on their first two ranks | needsStandardArmy, needsCastling |
 | MODE-08 | Boss battle | B | One side has a full army. The boss side has a king and one Boss piece (moves as queen plus knight) with 3 lives; when captured it returns to its home square, or the nearest empty square, until its lives run out. The army wins by removing all 3 lives or by checkmate; the boss side wins by checkmate. The lower-rated player takes the army | needsStandardArmy |
 | MODE-09 | Shrinking board | B | After every 10 full moves the outermost ring of squares is removed, down to a 4x4 minimum. A warning shows 2 moves ahead. Pieces left on removed squares are lost; a king left there loses the game | needsStandardBoard, needsCastling |

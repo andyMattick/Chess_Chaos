@@ -77,7 +77,7 @@ export const ROOM_GAMES: { id: RoomGame; label: string; seats: number; blurb: st
   { id: 'koth', label: '⛰️ King of the hill', seats: 2, blurb: 'Get your king to the middle 4 squares to win.' },
   { id: 'hill-wars', label: '🚩 Hill wars', seats: 2, blurb: 'Hold the middle squares to score. First to 20.' },
   { id: 'three-check', label: '✔️ Three-check', seats: 2, blurb: 'Give check three times to win. Or checkmate.' },
-  { id: 'capture-race', label: '🏁 Capture race', seats: 2, blurb: 'First to capture 15 points of pieces wins.' },
+  { id: 'capture-race', label: '🏁 Capture race', seats: 2, blurb: 'First to capture 15 points of pieces wins. Behind by 5 or more? Every capture gets +1 bonus point.' },
   { id: 'random-piece', label: '🎲 Dice chess', seats: 2, blurb: 'The dice picks which kind of piece you must move.' },
   { id: 'truce', label: '🕊️ Truce', seats: 2, blurb: 'No captures for the first 10 moves each. Then BOOM.' },
   { id: 'capture-the-flag', label: '🏳️ Capture the flag', seats: 2, blurb: 'Land a piece on the enemy flag and survive one turn.' },

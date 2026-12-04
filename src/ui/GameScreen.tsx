@@ -7,7 +7,7 @@ import { STANDARD_FEN } from '../core/setup';
 import { skinFor } from '../content/cosmetics';
 import { pieceType } from '../core/pieces';
 import { newRecord, replay, type GameRecord } from '../core/record';
-import { diceOptions, diceRoll, type DiceChoice, flagSquare, hillData, MODE_INFO } from '../core/modes';
+import { diceOptions, diceRoll, type DiceChoice, flagSquare, hillData, MODE_INFO, CAPTURE_RACE, captureRaceCatchUp } from '../core/modes';
 import { makeMove as makeMoveFast } from '../core/movegen';
 import { PAINT_COLOUR, PAINT_NAME, paintTints } from './paintOverlay';
 import { type ModeExtra, PAINT_ROUNDS, paintRound, paintScores, bossLives, cardChessOf, hiddenQueens, lavaNow, progressOf, reserveOf, ringSquares, shrinkIn } from '../core/modes2';
@@ -1064,7 +1064,11 @@ function ModeStatus({ s, names, showBlurb }: { s: GameState; names: Record<strin
     line = who.map((k) => <div key={k}>{names[k]}: {'✔️'.repeat(c[k] ?? 0)}{'▫️'.repeat(Math.max(0, 3 - (c[k] ?? 0)))}</div>);
   } else if (s.mode === 'capture-race') {
     const pts = (s.modeData?.points as Record<string, number>) ?? {};
-    line = who.map((k) => <div key={k} className="hill-bar"><div style={{ width: `${Math.min(100, ((pts[k] ?? 0) / 15) * 100)}%` }} /><span>{names[k]}: {pts[k] ?? 0} / 15</span></div>);
+    const goal = CAPTURE_RACE.target;
+    line = <>
+      {who.map((k) => <div key={k} className="hill-bar"><div style={{ width: `${Math.min(100, ((pts[k] ?? 0) / goal) * 100)}%` }} /><span>{names[k]}: {pts[k] ?? 0} / {goal}</span></div>)}
+      {!s.result && who.filter((k) => captureRaceCatchUp(pts, k)).map((k) => <div key={`c-${k}`}>🚀 {names[k]} is catching up: +{CAPTURE_RACE.catchUp.bonus} bonus point for every capture!</div>)}
+    </>;
   } else if (s.mode === 'truce') {
     const left = Math.max(0, Math.ceil((20 - s.ply) / 2));
     line = <div>{left > 0 ? `🕊️ No captures for ${left} more move${left === 1 ? '' : 's'} each` : '💥 Truce is over. Capture away!'}</div>;
