@@ -37,4 +37,9 @@ describe('daily missions', () => {
     r = claim(s, 'D-party'); expect(r.coins).toBe(15); s = r.state;
     r = claim(s, 'D-lu-win'); expect(r.coins).toBe(20 + DAILY_ALL_BONUS);
   });
+
+  it('mission text has no chess jargon a new child would not know', () => {
+    // Weekly check 2026-12-03: "Practise 2 opening lines" was the first mission a new player saw.
+    for (const m of DAILY_MISSIONS) expect(m.text, m.id).not.toMatch(/\bopening lines?\b|\bvariation|\bgambit|\btheory\b/i);
+  });
 });

@@ -24,7 +24,7 @@ export const DAILY_MISSIONS: DailyMission[] = [
   { id: 'D-bot-win', kind: 'bot-win', group: 'play', need: 1, coins: 15, text: 'Beat a bot', go: 'bots' },
   { id: 'D-bot-play', kind: 'bot-play', group: 'play', need: 2, coins: 10, text: 'Play 2 games against bots', go: 'bots' },
   { id: 'D-puzzle', kind: 'puzzle', group: 'train', need: 3, coins: 10, text: 'Solve 3 puzzles', go: 'puzzles' },
-  { id: 'D-opening', kind: 'opening', group: 'train', need: 2, coins: 10, text: 'Practise 2 opening lines', go: 'openings' },
+  { id: 'D-opening', kind: 'opening', group: 'train', need: 2, coins: 10, text: 'Practise 2 ways to start a game', go: 'openings' },
   { id: 'D-party', kind: 'party', group: 'fun', need: 1, coins: 15, text: 'Play a party match', go: 'party' },
   { id: 'D-mini', kind: 'mini', group: 'fun', need: 2, coins: 10, text: 'Play 2 mini-games', go: 'minis' },
   { id: 'D-lu-play', kind: 'lu-play', group: 'levelup', need: 1, coins: 10, text: 'Fight a Level-Up battle', go: 'levelup' },

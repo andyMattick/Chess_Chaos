@@ -3,7 +3,7 @@ import type { GameRecord } from '../core/record';
 import type { MailGame } from '../net/world';
 import { LevelUpScreen } from './LevelUp';
 import { askToKeepStorage, lookOf, activeProfile, updateProfile, load as loadSave } from '../storage/storage';
-import { needsPlacement } from '../systems/placement';
+import { needsPlacement, readyForNumberAsk } from '../systems/placement';
 import { startCloudSync, vaultBase } from '../storage/cloud';
 import { NumberPrompt } from './CloudSave';
 import { Popups } from './Popups';
@@ -83,8 +83,8 @@ export function App() {
   useEffect(() => installAudioUnlock(), []);
   useEffect(() => startCloudSync(), []);   // inside Pet World too: a player number brought in from her phone keeps saving (it does nothing without one)
 
-  // No player number yet: ask once when the game opens (owner, 2026-11-18). "Not now" is remembered;
-  // after that, only the things that need a number ask again.
+  // No player number yet: ask once (owner, 2026-11-18), after the first finished game (owner, 2026-12-04).
+  // "Not now" is remembered; after that, only the things that need a number ask again.
   const askP = activeProfile(save);
   const [askOpen, setAskOpen] = useState(false);
   // Opened from a friend's invite link (?friend=12345678): remember the number, go to Challenges once there is a player.
@@ -103,7 +103,7 @@ export function App() {
   const [inviteShown, setInviteShown] = useState(false);
   useEffect(() => {
     if (invite && askP && !inviteShown && screen.name === 'home') { setInviteShown(true); setScreen({ name: 'challenges' }); return; }
-    if (!petWorld && screen.name === 'home' && askP && !askP.cloud && !askP.numberDeclined && vaultBase() && !(invite && !inviteShown)) setAskOpen(true);
+    if (!petWorld && screen.name === 'home' && readyForNumberAsk(askP) && vaultBase() && !(invite && !inviteShown)) setAskOpen(true);
   }, [screen.name, askP?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Sound and shake settings apply everywhere.

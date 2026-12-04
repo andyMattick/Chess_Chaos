@@ -115,11 +115,9 @@ export function NumberPrompt({ why, onNo, onYes }: { why?: string; onNo?: () => 
       <b>☁️ Get a player number?</b>
       {why && <p className="small"><b>{why}</b></p>}
       <ul className="small number-reasons">
-        <li>💾 Your progress is backed up. New phone? Get it all back.</li>
-        <li>👫 Add friends after a game and see their scores.</li>
-        <li>📬 Send challenges and play in tournaments.</li>
-        <li>🌍 See where you rank in the world.</li>
-        <li>🔒 No names, emails or personal details: just your game progress, locked with a key only you get.</li>
+        <li>💾 Keep your progress, even on a new phone.</li>
+        <li>👫 Play friends and see where you rank.</li>
+        <li>🔒 No names or emails. Only you get the key.</li>
       </ul>
       <small className="muted">Not sure? Ask a grown-up. You can always get one later.</small>
       <div className="row wrap">

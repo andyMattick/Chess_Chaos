@@ -5,7 +5,7 @@ import { legalActions } from '../src/core/rules';
 import { parseSAN } from '../src/core/san';
 import { fromFEN } from '../src/core/setup';
 import { PATH, unlockedCount } from '../src/systems/coins';
-import { judgeMove, needsPlacement, nextIndex, pickTest, placementPool, placementRating, PLACE_MAX, PLACE_MIN, type PlacementPuzzle } from '../src/systems/placement';
+import { judgeMove, needsPlacement, readyForNumberAsk, nextIndex, pickTest, placementPool, placementRating, PLACE_MAX, PLACE_MIN, type PlacementPuzzle } from '../src/systems/placement';
 import { puzzleFrom } from '../src/systems/puzzle';
 import { MateSolver, isCheckmated } from '../src/tactics/mateSolver';
 
@@ -120,5 +120,16 @@ describe('placement test for current players', () => {
     expect(applyPlacement({ rating: 750, gamesPlayed: 12 }, 1000, 6, 5).rating).toBe(1000);
     expect(applyPlacement({ rating: 750, gamesPlayed: 12 }, 500, 1, 5).rating).toBe(750);
     expect(applyPlacement({ rating: 750, gamesPlayed: 12, placement: { at: 0, rating: 900 } }, 700, 3, 5).placement.rating).toBe(900);
+  });
+});
+
+describe('player number question', () => {
+  it('waits until the first finished game, and asks only once', () => {
+    expect(readyForNumberAsk(null)).toBe(false);
+    expect(readyForNumberAsk({ gamesPlayed: 0 })).toBe(false); // brand-new: play first
+    expect(readyForNumberAsk({ gamesPlayed: 1 })).toBe(true);
+    expect(readyForNumberAsk({ gamesPlayed: 0, levelUp: { played: 1 } })).toBe(true);
+    expect(readyForNumberAsk({ gamesPlayed: 3, numberDeclined: 1 })).toBe(false); // said "Not now"
+    expect(readyForNumberAsk({ gamesPlayed: 3, cloud: { number: '12345678', key: 'k' } })).toBe(false); // has one
   });
 });

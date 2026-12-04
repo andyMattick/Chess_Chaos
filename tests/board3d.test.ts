@@ -7,7 +7,7 @@ import { boardLayout, pickSquare, pieceScale, squareAt, tapHeight } from '../src
 import { baseType } from '../src/core/pieces';
 import { compose, invert, multiply, transformPoint, type Vec3 } from '../src/ui/three/math';
 import { MeshBuilder } from '../src/ui/three/mesh';
-import { pieceMesh, skinLook } from '../src/ui/three/theme3d';
+import { HAT_SCALE, pieceMesh, skinLook } from '../src/ui/three/theme3d';
 
 /**
  * The 3D board (owner, 2026-11-29): a tap must land on the right square from
@@ -122,6 +122,19 @@ describe('3D kit', () => {
           expect(minY, `${skin} ${type} floats`).toBeGreaterThan(-0.06);
           expect(maxR, `${skin} ${type} too wide`).toBeLessThan(0.9); // ears and tails may poke a little into the next square, bodies may not
         }
+      }
+    }
+  });
+
+  it('type hats are big enough to read on a phone, and tapping a hat picks its piece', () => {
+    // Weekly check 2026-12-03: the far army's hats were too small to tell a rook from a knight on a phone.
+    expect(HAT_SCALE).toBeGreaterThanOrEqual(1.6);
+    for (const skin of ['gremlin', 'robot', 'ghost', 'critter', 'veggie', 'dog', 'fish', 'slime', 'muncher', 'wolf', 'dino', 'alien', 'unicorn'] as const) {
+      for (const type of ['knight', 'bishop', 'rook', 'queen', 'king']) {
+        const m = pieceMesh(skin as never, type, 'p2', 'low', 1);
+        let top = 0;
+        for (let i = 1; i < m.position.length; i += 3) top = Math.max(top, m.position[i]);
+        expect(top, `${skin} ${type} hat sticks out above the tap area`).toBeLessThanOrEqual(tapHeight(type) + 0.06);
       }
     }
   });

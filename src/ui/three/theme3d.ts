@@ -290,8 +290,8 @@ function typeHat(b: MeshBuilder, type: string, top: number, ink: string) {
     for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2; b.sphere(Math.cos(a) * 0.15, top + 0.07, Math.sin(a) * 0.15, 0.035, k % 2 ? red : white, 5); }
     b.sphere(0, top + 0.08, 0, 0.06, red, 6);
   } else if (type === 'bishop') {
-    // A tall pointed mitre with a gold band.
-    b.lathe([[0.13, 0], [0.12, 0.12], [0.07, 0.24], [0, 0.32]], 8, C('#f5f0ff'));
+    // A tall pointed purple mitre with a gold band (purple, so it never looks like the knight's silver helmet).
+    b.lathe([[0.13, 0], [0.12, 0.12], [0.07, 0.24], [0, 0.32]], 8, C('#9b6bff'));
     b.cylinder(0, 0, 0, 0.135, 0.04, gold, 8);
   } else if (type === 'rook') {
     b.cylinder(0, top - 0.03, 0, 0.17, 0.12, C('#b9b2a8'), 8);
@@ -299,15 +299,20 @@ function typeHat(b: MeshBuilder, type: string, top: number, ink: string) {
   } else if (type === 'knight') {
     // A knight's helmet with a plume.
     b.sphere(0, top, 0, 0.16, C('#c7ced8'), 8, 1, 0.6, 1);
-    b.with(compose([0, top + 0.08, -0.02], 0, 1, -0.4), () => b.box(0, 0.08, 0, 0.05, 0.18, 0.22, red));
+    b.with(compose([0, top + 0.08, -0.02], 0, 1, -0.4), () => b.box(0, 0.1, 0, 0.06, 0.24, 0.28, red));
     b.box(0, top - 0.02, 0.14, 0.2, 0.03, 0.03, dark);
   }
   void white;
 }
 
-/** The hat sits on the head, a bit bigger than life so it reads from across the board. */
+/**
+ * The hat sits on the head, well bigger than life so it reads from across the
+ * board on a phone (weekly check 2026-12-03: at 1.3 the far army's hats were
+ * too small to tell a rook from a knight).
+ */
+export const HAT_SCALE = 1.6;
 const hatShift = (b: MeshBuilder, type: string, top: number, ink: string) => {
-  b.with(multiply(translation(0, type === 'bishop' ? top - 0.04 : top, 0), scaling(1.3)), () => typeHat(b, type, 0, ink));
+  b.with(multiply(translation(0, type === 'bishop' ? top - 0.04 : top, 0), scaling(HAT_SCALE)), () => typeHat(b, type, 0, ink));
 };
 
 /** A piece's mesh: a turned classic piece, or a skin character wearing its type hat. */
