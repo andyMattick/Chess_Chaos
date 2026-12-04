@@ -155,7 +155,7 @@ describe('bots understand the hill', () => {
   });
 });
 
-import { newRecord, initialState, flagSquare, rolledType, diceRoll, diceOptions, MODE_INFO } from '../src/core';
+import { newRecord, initialState, flagSquare, rolledType, diceRoll, diceOptions, MODE_INFO, captureRaceScore, captureRaceCatchUp } from '../src/core';
 describe('party modes', () => {
   const start = (mode: string) => initialState(newRecord(7, {}, undefined, mode));
   it('MODE-03 three-check: third check wins', () => {
@@ -167,6 +167,27 @@ describe('party modes', () => {
     let s: GameState = { ...start('capture-race'), modeData: { points: { p1: 14 } } };
     for (const san of 'e4 d5 exd5'.split(' ')) s = play(s, parseSAN(s, san)!);
     expect(s.result?.reason).toBe('mode-win');
+  });
+  it('MODE-06 capture race catch-up: 5+ points behind, a capture scores +1 bonus', () => {
+    // 1. e4 d5 2. exd5: White takes a pawn (1 point).
+    const take = (points: Record<string, number>) => {
+      let s: GameState = { ...start('capture-race'), modeData: { points } };
+      for (const san of 'e4 d5 exd5'.split(' ')) s = play(s, parseSAN(s, san)!);
+      return (s.modeData?.points as Record<string, number>).p1;
+    };
+    expect(take({ p1: 2, p2: 7 })).toBe(2 + 1 + 1); // behind by 5: triggers
+    expect(take({ p2: 9 })).toBe(0 + 1 + 1); // behind by 9: triggers
+    expect(take({ p1: 3, p2: 7 })).toBe(3 + 1); // behind by 4: no bonus
+    expect(take({ p1: 7, p2: 2 })).toBe(7 + 1); // the leader: no bonus
+    expect(take({})).toBe(1); // level: no bonus
+    // From a FEN: Black is 5 behind and takes a rook (5 + 1).
+    let f: GameState = { ...fromFEN('4k3/8/8/8/8/8/1r6/1R2K3 b - - 0 1'), mode: 'capture-race', modeData: { points: { p1: 10, p2: 5 } } };
+    f = play(f, parseSAN(f, 'Rxb1+')!);
+    expect(f.modeData?.points).toEqual({ p1: 10, p2: 11 });
+    expect(captureRaceScore({ p1: 0, p2: 5 }, 'p1', 3)).toBe(4);
+    expect(captureRaceScore({ p1: 1, p2: 5 }, 'p1', 3)).toBe(3);
+    expect(captureRaceCatchUp({ p1: 0, p2: 5 }, 'p2')).toBe(false);
+    expect(MODE_INFO.find((m) => m.id === 'capture-race')!.blurb).toContain('+1 bonus point');
   });
   it('MODE-01 dice chess: the rolled kind, the king, or a check', () => {
     const s = start('random-piece');

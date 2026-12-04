@@ -108,18 +108,40 @@ const threeCheck: RuleModule = {
   },
 };
 
-/** MODE-06 Capture race: first to 15 points of captured material wins. */
+/**
+ * MODE-06 Capture race rule numbers (docs/03). Catch-up bonus (owner, 2026-12-04: "Fix the catch up"):
+ * a player who is `behindBy` points or more behind gets `bonus` extra points for each capture.
+ */
+export const CAPTURE_RACE = { target: 15, catchUp: { behindBy: 5, bonus: 1 } };
+
+/** How far `player` trails the leader (0 when level or ahead). */
+export function captureRaceBehind(pts: Record<string, number>, player: string): number {
+  const best = Math.max(0, ...Object.entries(pts).filter(([k]) => k !== player).map(([, v]) => v));
+  return Math.max(0, best - (pts[player] ?? 0));
+}
+
+/** The catch-up bonus is on for `player` right now. */
+export function captureRaceCatchUp(pts: Record<string, number>, player: string): boolean {
+  return captureRaceBehind(pts, player) >= CAPTURE_RACE.catchUp.behindBy;
+}
+
+/** Points a capture worth `value` scores for `by`, given the points before it. */
+export function captureRaceScore(pts: Record<string, number>, by: string, value: number): number {
+  return value + (captureRaceCatchUp(pts, by) ? CAPTURE_RACE.catchUp.bonus : 0);
+}
+
+/** MODE-06 Capture race: first to 15 points of captured material wins, with the catch-up bonus. */
 const captureRace: RuleModule = {
   id: 'capture-race',
   afterMove: (s, prev) => {
     if (!s.last?.captured || s.ply === prev.ply) return s;
     const pts = { ...((s.modeData?.points as Record<string, number>) ?? {}) };
-    pts[s.last.by] = (pts[s.last.by] ?? 0) + Math.floor(pieceType(baseType(s.last.captured)).value);
+    pts[s.last.by] = (pts[s.last.by] ?? 0) + captureRaceScore(pts, s.last.by, Math.floor(pieceType(baseType(s.last.captured)).value));
     return { ...s, modeData: { ...(s.modeData ?? {}), points: pts } };
   },
   checkEnd: (s) => {
     const pts = (s.modeData?.points as Record<string, number>) ?? {};
-    const w = Object.entries(pts).find(([, n]) => n >= 15);
+    const w = Object.entries(pts).find(([, n]) => n >= CAPTURE_RACE.target);
     return w ? { reason: 'mode-win', winners: [w[0] as PlayerId] } : undefined;
   },
 };
@@ -288,7 +310,7 @@ export const MODE_INFO: ModeInfo[] = [
   { id: 'koth', catalogId: 'MODE-02', name: 'King of the hill', emoji: '⛰️', players: [2], blurb: 'Get your king to one of the 4 middle squares to win, or checkmate.' },
   { id: 'hill-wars', catalogId: 'MODE-29', name: 'Hill wars', emoji: '🚩', players: [2, 3, 4], blurb: 'Hold the middle! Every round you score 1 point per hill square you sit on, 2 for your king. First to the target wins.' },
   { id: 'three-check', catalogId: 'MODE-03', name: 'Three-check', emoji: '✔️', players: [2], blurb: 'Give check three times to win. Or checkmate.' },
-  { id: 'capture-race', catalogId: 'MODE-06', name: 'Capture race', emoji: '🏁', players: [2], blurb: 'First to capture 15 points wins (pawn 1, knight/bishop 3, rook 5, queen 9).' },
+  { id: 'capture-race', catalogId: 'MODE-06', name: 'Capture race', emoji: '🏁', players: [2], blurb: 'First to capture 15 points wins (pawn 1, knight/bishop 3, rook 5, queen 9). Behind by 5 or more? Every capture gets +1 bonus point.' },
   { id: 'random-piece', catalogId: 'MODE-01', name: 'Dice chess', emoji: '🎲', players: [2], blurb: 'Each turn: give check, move your king, or roll the dice for which kind of piece to move (3 tries, then anything goes).' },
   { id: 'truce', catalogId: 'MODE-22', name: 'Truce', emoji: '🕊️', players: [2], blurb: 'No captures for the first 10 moves each. Build up, then BOOM.' },
   { id: 'capture-the-flag', catalogId: 'MODE-20', name: 'Capture the flag', emoji: '🏳️', players: [2], blurb: 'Land a piece (not a pawn or king) on the enemy flag and survive one turn to win.' },
